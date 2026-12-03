@@ -1,5 +1,7 @@
 # Workplace AI Visibility Check
 
+**Current production journey:** the description below records the deployed version 6 access flow and Visibility Check v2. [Stage B](visibility-check-stage-b/README.md) contains the owner-approved private-by-default design and an inactive draft implementation. Its new optional sharing/contact actions, spreadsheet and disclosures are not live and must not be enabled before Stage C and the coordinated release approval.
+
 The public landing page is `/workplace-ai-visibility-check/`. It explains the exercise before asking for contact details. `/start/`, `/access/`, `/check/`, `/results/` and `/go/visibility-check/` are `noindex` and excluded from the sitemap. The article at `/insights/ai-adoption-is-rising-is-it-working/` links to the public landing page.
 
 ## Request and access

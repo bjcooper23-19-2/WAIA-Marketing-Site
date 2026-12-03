@@ -2,6 +2,12 @@
 
 **3 December 2026 · Protected · design for owner review, not release approval**
 
+## Owner decision after Stage A
+
+The owner accepted the infrastructure and security direction but changed the data-collection model for Stage B. **The assessment remains private by default.** No answers or calculated findings are transmitted at completion. After viewing the full result, a respondent may independently (1) share structured findings with WAIA and (2) request contact. Either, both or neither action is valid, in either order. Optional notes are never transmitted. There is one assessment journey, with no advance sharing choice or separate private route. The earlier recommendations below for automatic result capture, a pre-assessment private-mode route and automatic completion-linked storage are superseded by this decision. Requests must support contact without a Results row; Results contains only explicitly shared assessments. Stage B must prepare but not enable collection or live legal wording. Stage C remains the deletion and retention implementation gate.
+
+The [Stage B implementation record](visibility-check-stage-b/README.md) is the current specification for voluntary sharing, separate contact requests, proposed lawful bases and the release gates. The remainder of this document preserves the original investigation and should be read as historical where it conflicts with the owner decision above.
+
 ## Problem, evidence and boundary
 
 The owner needs an assessment record useful in a buyer conversation, a contact request made after the respondent sees their result, and a dependable way to remove data when it is no longer needed. The smallest useful change is to extend the existing Tally → Apps Script → Google Sheets access process and same-origin Cloudflare Worker. No CRM, new database, reporting service or AI model is needed. Success means one understandable private spreadsheet, one result per request, no unsolicited follow-up, and daily cleanup that exposes failures to the owner.
