@@ -13,18 +13,13 @@ const text = main
   .replace(/\s+/g, " ")
   .trim();
 
-test("pricing keeps the approved commercial provisions and scope boundaries", () => {
+test("pricing retains the approved subscription proposition and optional implementation boundaries", () => {
   assert.ok(text, "Pricing main content must exist");
   for (const provision of [
-    "The Order Form records the number of learner licences, the subscription start and end dates, and the total subscription price.",
-    "The signed Order Form confirms the amount in GBP, plus applicable taxes. WAIA does not renew automatically.",
-    "If implementation services are needed, their selection, scope and price are set out in the signed Customer Order Form. They do not create an entitlement to continuing consultancy.",
-    "The full subscription fee and any agreed implementation fee appear on one upfront invoice. Payment is due within 30 days unless the signed Customer Order Form says otherwise.",
-    "Bespoke policy drafting.",
-    "Custom learning content.",
-    "Managed programme ownership.",
-    "System integrations.",
-    "Unlimited advisory time.",
+    "One WAIA subscription.",
+    "We agree pricing with your organisation based on the people who need access and any support required to get started.",
+    "This support is optional. We'll agree what's needed and the cost before any work begins.",
+    "We will show you how WAIA works, understand who needs access and provide a straightforward proposal for your organisation.",
   ]) {
     assert.ok(
       text.includes(provision),
@@ -35,18 +30,18 @@ test("pricing keeps the approved commercial provisions and scope boundaries", ()
 
 test("pricing retains the approved inclusions and enquiry path", () => {
   for (const inclusion of [
-    "Agreed learner licences.",
-    "Organisation administration.",
-    "Standard learning pathways and toolkit.",
+    "Access for your agreed team.",
+    "A dedicated organisation space with management controls.",
+    "Practical learning pathways and ready-to-use tools.",
     "Organisation-specific workplace AI guidance.",
-    "Acknowledgement and completion records.",
-    "Application Evidence capture.",
-    "Admin dashboards, evidence views and review signals.",
-    "AI Baseline assessment.",
-    "AI Use Inventory.",
-    "Organisation views of learning and evidence.",
-    "Standard email support.",
-    "Product and content updates.",
+    "Clear records of guidance acknowledgement and learning progress.",
+    "Capture evidence of how learning is applied in day-to-day work.",
+    "Management views that highlight progress and where to look next.",
+    "An AI Baseline assessment to establish your starting point.",
+    "Visibility of AI use through the AI Use Inventory.",
+    "A joined-up view of learning and evidence across your organisation.",
+    "Direct email support for questions about using WAIA.",
+    "Ongoing improvements to the platform and learning content.",
   ]) {
     assert.ok(text.includes(inclusion), `Missing inclusion: ${inclusion}`);
   }
