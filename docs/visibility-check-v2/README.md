@@ -34,9 +34,7 @@ The regenerated [sample print result](results-print.pdf) is three A4 pages. All 
 
 ## Repository checks
 
-`git diff --check` passed. The changed-file list has no Tally configuration, Apps Script, Sheet schema, Worker, redemption API, analytics preferences or supplier configuration. The earlier two Pricing failures were reproduced independently against unchanged old `main`; the separate [Pricing baseline record](pricing-main-baseline.md) records the evidence. PR #124 corrected those tests on `main`. The full suite was rerun after incorporating that commit; its final result is recorded below.
-
-**Full suite after latest main:** pending final merge and rerun.
+`git diff --check` passed. The branch diff against `main` has no Tally configuration, Apps Script, Sheet schema, Worker, redemption API, analytics preferences, supplier configuration, Pricing page or Pricing test changes. The earlier two Pricing failures were reproduced independently against unchanged old `main`; the separate [Pricing baseline record](pricing-main-baseline.md) records the evidence. PR #124 corrected those tests on `main`, incorporated here at `a7e38c0`. The full repository command `node --test scripts/*.test.mjs` then passed **86/86 tests**.
 
 ## Remaining release verification
 
