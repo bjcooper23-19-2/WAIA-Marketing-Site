@@ -1,5 +1,7 @@
 # Visibility Check access: current operating guide
 
+The stacked [Stage C retention draft](../../docs/visibility-check-stage-c/README.md) adds dry-run cleanup, individual rights processing and supplier recovery to the Stage B source. Its release and owner procedures are documented there. None of those functions or supplier credentials is active in production.
+
 The source file on the [Stage B draft branch](../../docs/visibility-check-stage-b/README.md) also contains an inactive replacement-sheet setup and optional sharing/contact handlers. This guide describes the **current deployed version 6** until a separately approved coordinated release. Do not paste or deploy the draft source, run its setup function, or change `SHEET_ID` as part of Stage B review.
 
 The repository source is [Code.gs](Code.gs). The owner deployed Apps Script versions 5 and 6 on 3 December 2026 using the existing deployment. The owner confirmed automatic email delivery and access to the assessment with version 5, and successful delivery from the WAIA address with version 6. Full results and repeat-redemption verification are not separately recorded. GitHub Pages and the dedicated Cloudflare redemption Worker are unchanged.

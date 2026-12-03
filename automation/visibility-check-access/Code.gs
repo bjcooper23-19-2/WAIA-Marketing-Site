@@ -40,6 +40,16 @@ const REQUEST_EXTRA_HEADERS = [
   "Tally deletion status",
   "Access email deletion status",
   "Deletion status",
+  "Tally deletion attempts",
+  "Access email deletion attempts",
+  "Notification deletion status",
+  "Notification deletion attempts",
+  "Contact withdrawn at",
+  "Sharing withdrawn at",
+  "Erasure requested at",
+  "Result deletion attempts",
+  "Request deletion attempts",
+  "Recovery alert attempted at",
 ];
 const REQUEST_HEADERS = [...HEADERS, ...REQUEST_EXTRA_HEADERS];
 const REQUEST_COL = Object.fromEntries(REQUEST_HEADERS.map((name, i) => [name, i]));
@@ -52,6 +62,7 @@ const RESULT_HEADERS = [
   "Sharing wording version", ...ANSWER_IDS,
   "Conclusion", "Priority IDs", "Priority summaries", "Recommended actions",
   "Retention deadline", "Deletion status",
+  "Deletion attempts",
 ];
 const RESULT_COL = Object.fromEntries(RESULT_HEADERS.map((name, i) => [name, i]));
 const RETENTION_HEADERS = [
@@ -59,6 +70,8 @@ const RETENTION_HEADERS = [
   "Outstanding failures", "Recovery status",
 ];
 const AGGREGATE_HEADERS = ["Measure", "Current retained cohort", "Notes"];
+const MAX_DELETE_ATTEMPTS = 3;
+const DAY_MS = 86400000;
 const ASSOCIATION_HOURS = 24;
 const ASSESSMENT_VERSION = "visibility-check-v2-2026-12-03";
 const PRIVACY_NOTICE_VERSION = "proposed-visibility-sharing-v1";
@@ -380,6 +393,7 @@ function doPost(e) {
       extra[REQUEST_EXTRA_HEADERS.indexOf("Tally deletion status")] = "pending";
       extra[REQUEST_EXTRA_HEADERS.indexOf("Access email deletion status")] = "pending";
       extra[REQUEST_EXTRA_HEADERS.indexOf("Deletion status")] = "active";
+      extra[REQUEST_EXTRA_HEADERS.indexOf("Notification deletion status")] = "not_applicable";
     }
     // Persist the attempt before calling Gmail. The token is usable even if
     // Gmail accepts the email but the subsequent ledger update fails.
@@ -648,6 +662,8 @@ function redeemAssociated_(body, settings) {
     setRequest_(requests, record.row, "Access email deletion status", "pending");
   if (!requestValue_(record, "Deletion status"))
     setRequest_(requests, record.row, "Deletion status", "active");
+  if (!requestValue_(record, "Notification deletion status"))
+    setRequest_(requests, record.row, "Notification deletion status", "not_applicable");
   setRequest_(requests, record.row, "Association cookie digest", cookieDigest);
   setRequest_(requests, record.row, "Association tab digest", tabDigest);
   setRequest_(requests, record.row, "Association expires at",
@@ -690,6 +706,7 @@ function shareFindings_(body, settings) {
   const requests = newLedger_(settings.SHEET_ID);
   const record = associatedRequest_(body, requests);
   if (!record) return { ok: false };
+  if (requestValue_(record, "Sharing withdrawn at")) return { ok: false };
   const results = resultsLedger_(settings.SHEET_ID);
   const requestId = requestValue_(record, "Request ID");
   const existing = resultRecords_(results).find((item) => item.values[RESULT_COL["Request ID"]] === requestId);
@@ -712,7 +729,7 @@ function shareFindings_(body, settings) {
     result.priorities.map((item) => item.id).join(" | "),
     result.priorities.map((item) => item.title + ": " + item.body).join(" | "),
     result.actions.map((item) => item.text).join(" | "),
-    retention.toISOString(), "active",
+    retention.toISOString(), "active", 0,
   ]);
   SpreadsheetApp.flush();
   setRequest_(requests, record.row, "Shared at", sharedAt.toISOString());
@@ -725,6 +742,7 @@ function requestContact_(body, settings) {
   const requests = newLedger_(settings.SHEET_ID);
   const record = associatedRequest_(body, requests);
   if (!record) return { ok: false };
+  if (requestValue_(record, "Contact withdrawn at")) return { ok: false };
   const results = resultsLedger_(settings.SHEET_ID);
   const result = resultRecords_(results).find((item) =>
     item.values[RESULT_COL["Request ID"]] === requestValue_(record, "Request ID"));
@@ -739,6 +757,9 @@ function requestContact_(body, settings) {
   const notificationStatus = requestValue_(record, "Notification status");
   if (!notificationStatus)
     setRequest_(requests, record.row, "Notification status", "pending");
+  if (!["pending", "trash_verified", "absent_verified", "needs_review"].includes(
+      requestValue_(record, "Notification deletion status")))
+    setRequest_(requests, record.row, "Notification deletion status", "pending");
   SpreadsheetApp.flush();
   // A failure before the first send is safe to retry. An attempted send is
   // never replayed automatically, because Gmail may have accepted it.
@@ -780,12 +801,16 @@ function reviewContactNotification(requestId, outcome) {
     if (requestValue_(record, "Notification status") === "sent") return;
     if (outcome === "found_sent") {
       setRequest_(sheet, record.row, "Notification status", "sent");
-      setRequest_(sheet, record.row, "Notification sent at", new Date().toISOString());
+      setRequest_(sheet, record.row, "Notification sent at",
+        requestValue_(record, "Notification attempted at") || new Date().toISOString());
+      setRequest_(sheet, record.row, "Recovery alert attempted at", "");
       return;
     }
     const results = resultsLedger_(config_().SHEET_ID);
     const shared = resultRecords_(results).some((item) => item.values[RESULT_COL["Request ID"]] === requestId);
     sendContactNotification_(sheet, record.row, requestId, shared);
+    if (sheet.getRange(record.row, REQUEST_COL["Notification status"] + 1).getValue() === "sent")
+      setRequest_(sheet, record.row, "Recovery alert attempted at", "");
   } finally {
     lock.releaseLock();
   }
@@ -803,6 +828,646 @@ function reviewContactNotificationFromProperties() {
   properties.deleteProperty("CONTACT_REVIEW_REQUEST_ID");
   properties.deleteProperty("CONTACT_REVIEW_OUTCOME");
   console.log("Contact notification review completed; temporary properties cleared");
+}
+
+// Stage C: the same processor handles scheduled expiry and verified rights
+// requests. Destructive work is disabled unless the exact Script Property
+// RETENTION_DELETION_ENABLED is "true". Never run it against the old sheet.
+function retentionSheets_(settings) {
+  if (!settings.SETUP_SHEET_ID || settings.SETUP_SHEET_ID !== settings.SHEET_ID)
+    throw new Error("Replacement spreadsheet is not active");
+  const file = SpreadsheetApp.openById(settings.SHEET_ID);
+  for (const [name, headers] of [
+    ["Requests", REQUEST_HEADERS], ["Results", RESULT_HEADERS],
+    ["Retention Log", RETENTION_HEADERS], ["Aggregate Insights", AGGREGATE_HEADERS],
+  ]) {
+    const sheet = file.getSheetByName(name);
+    if (!sheet) throw new Error("Missing replacement tab: " + name);
+    const actual = sheet.getRange(1, 1, 1, headers.length).getValues()[0];
+    if (headers.some((header, index) => actual[index] !== header))
+      throw new Error("Replacement tab header mismatch: " + name);
+  }
+  return {
+    requests: file.getSheetByName("Requests"),
+    results: file.getSheetByName("Results"),
+    log: file.getSheetByName("Retention Log"),
+    aggregate: file.getSheetByName("Aggregate Insights"),
+  };
+}
+
+/** Install exactly one time trigger, initially in dry-run mode. The owner must
+ * invoke this explicitly during the approved release; this file does not
+ * create a trigger when saved or deployed. */
+function installDailyRetentionTrigger() {
+  const settings = config_();
+  retentionSheets_(settings);
+  const existing = ScriptApp.getProjectTriggers().filter((trigger) =>
+    trigger.getHandlerFunction() === "runDailyRetention");
+  if (existing.length > 1) throw new Error("Multiple cleanup triggers; inspect manually");
+  if (existing.length === 0)
+    ScriptApp.newTrigger("runDailyRetention").timeBased().everyDays(1).create();
+  return "One daily cleanup trigger is installed; deletion remains controlled by RETENTION_DELETION_ENABLED";
+}
+
+function runDailyRetention() {
+  return runRetention_("scheduled", "", "");
+}
+
+/** The owner first verifies the requester in the private Requests sheet, then
+ * enters RETENTION_REQUEST_ID and RETENTION_REQUEST_ACTION in Script
+ * Properties and runs this no-argument function. Actions: withdraw_share,
+ * withdraw_contact, erase. A dry run reports a plan but changes no data. */
+function processIndividualRequestFromProperties() {
+  const properties = PropertiesService.getScriptProperties();
+  const requestId = properties.getProperty("RETENTION_REQUEST_ID");
+  const action = properties.getProperty("RETENTION_REQUEST_ACTION");
+  if (!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/.test(requestId || "") ||
+      !["withdraw_share", "withdraw_contact", "erase"].includes(action))
+    throw new Error("Set a valid request ID and one supported action first");
+  const result = runRetention_("individual", requestId, action);
+  if (result.mode === "enabled") {
+    properties.deleteProperty("RETENTION_REQUEST_ID");
+    properties.deleteProperty("RETENTION_REQUEST_ACTION");
+  }
+  return result;
+}
+
+/** A supplier failure cannot be marked complete by a retry. The owner may
+ * explicitly release one bounded retry or, after independently checking the
+ * exact item in the supplier UI, record confirmed_absent. */
+function reviewRetentionFailureFromProperties() {
+  const properties = PropertiesService.getScriptProperties();
+  const id = properties.getProperty("RETENTION_REVIEW_REQUEST_ID");
+  const operation = properties.getProperty("RETENTION_REVIEW_OPERATION");
+  const outcome = properties.getProperty("RETENTION_REVIEW_OUTCOME");
+  if (!id || !["tally", "access_email", "notification", "result", "request"].includes(operation) ||
+      !["retry", "confirmed_absent"].includes(outcome))
+    throw new Error("Set valid retention review properties first");
+  if (["result", "request"].includes(operation) && outcome !== "retry")
+    throw new Error("Sheet row failures can only be retried");
+  const settings = config_();
+  if (settings.RETENTION_DELETION_ENABLED !== "true")
+    throw new Error("Deletion is not enabled");
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(2000)) throw new Error("Retention review busy");
+  try {
+    const sheets = retentionSheets_(settings);
+    const sheet = operation === "result" ? sheets.results : sheets.requests;
+    if (operation === "result") {
+      const matches = resultRecords_(sheet).filter((record) =>
+        record.values[RESULT_COL["Request ID"]] === id);
+      if (matches.length !== 1 || matches[0].values[RESULT_COL["Deletion status"]] !== "needs_review")
+        throw new Error("Result must identify one row awaiting review");
+      sheet.getRange(matches[0].row, RESULT_COL["Deletion status"] + 1).setValue("retry");
+      sheet.getRange(matches[0].row, RESULT_COL["Deletion attempts"] + 1).setValue(0);
+      const parent = newRecords_(sheets.requests).find((row) =>
+        requestValue_(row, "Request ID") === id);
+      if (parent) setRequest_(sheets.requests, parent.row, "Recovery alert attempted at", "");
+      properties.deleteProperty("RETENTION_REVIEW_REQUEST_ID");
+      properties.deleteProperty("RETENTION_REVIEW_OPERATION");
+      properties.deleteProperty("RETENTION_REVIEW_OUTCOME");
+      return "Result retry authorised; run daily cleanup to reconcile";
+    }
+    const records = newRecords_(sheet).filter((record) =>
+      requestValue_(record, "Request ID") === id);
+    if (records.length !== 1) throw new Error("Request ID must identify one row");
+    if (operation === "request") {
+      if (requestValue_(records[0], "Deletion status") !== "needs_review")
+        throw new Error("Request row is not awaiting review");
+      setRequest_(sheet, records[0].row, "Deletion status", "pending");
+      setRequest_(sheet, records[0].row, "Request deletion attempts", 0);
+      setRequest_(sheet, records[0].row, "Recovery alert attempted at", "");
+      properties.deleteProperty("RETENTION_REVIEW_REQUEST_ID");
+      properties.deleteProperty("RETENTION_REVIEW_OPERATION");
+      properties.deleteProperty("RETENTION_REVIEW_OUTCOME");
+      return "Request retry authorised; run daily cleanup to reconcile";
+    }
+    const headings = {
+      tally: ["Tally deletion status", "Tally deletion attempts"],
+      access_email: ["Access email deletion status", "Access email deletion attempts"],
+      notification: ["Notification deletion status", "Notification deletion attempts"],
+    }[operation];
+    if (requestValue_(records[0], headings[0]) !== "needs_review")
+      throw new Error("Operation is not awaiting review");
+    setRequest_(sheet, records[0].row, headings[0],
+      outcome === "retry" ? "pending" : "absent_verified");
+    if (outcome === "retry") setRequest_(sheet, records[0].row, headings[1], 0);
+    setRequest_(sheet, records[0].row, "Recovery alert attempted at", "");
+    properties.deleteProperty("RETENTION_REVIEW_REQUEST_ID");
+    properties.deleteProperty("RETENTION_REVIEW_OPERATION");
+    properties.deleteProperty("RETENTION_REVIEW_OUTCOME");
+    return "Review recorded; run daily cleanup to reconcile the request";
+  } finally { lock.releaseLock(); }
+}
+
+function requestWrite_(sheet, record, heading, value, enabled) {
+  if (!enabled) return;
+  if (String(record.values[REQUEST_COL[heading]] ?? "") === String(value)) return;
+  setRequest_(sheet, record.row, heading, value);
+  record.values[REQUEST_COL[heading]] = value;
+}
+
+function resultWrite_(sheet, record, heading, value, enabled) {
+  if (!enabled) return;
+  if (String(record.values[RESULT_COL[heading]] ?? "") === String(value)) return;
+  sheet.getRange(record.row, RESULT_COL[heading] + 1).setValue(value);
+  record.values[RESULT_COL[heading]] = value;
+}
+
+function dateMs_(value) {
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? time : NaN;
+}
+
+function retentionDeadline_(request, result) {
+  const erased = requestValue_(request, "Erasure requested at");
+  if (erased) return dateMs_(erased);
+  const contact = requestValue_(request, "Contact requested at");
+  const contactWithdrawn = requestValue_(request, "Contact withdrawn at");
+  if (contact && !contactWithdrawn) return addMonthsUtc_(new Date(contact), 12).getTime();
+  if (result && !requestValue_(request, "Sharing withdrawn at"))
+    return dateMs_(result.values[RESULT_COL["Shared at"]]) + 30 * DAY_MS;
+  return dateMs_(value_(request, "Requested at")) + 30 * DAY_MS;
+}
+
+function resultDeadline_(request, result) {
+  if (requestValue_(request, "Erasure requested at") ||
+      requestValue_(request, "Sharing withdrawn at")) return 0;
+  const contact = requestValue_(request, "Contact requested at");
+  if (contact && !requestValue_(request, "Contact withdrawn at"))
+    return addMonthsUtc_(new Date(contact), 12).getTime();
+  return dateMs_(result.values[RESULT_COL["Shared at"]]) + 30 * DAY_MS;
+}
+
+function applyIndividualAction_(sheets, request, action, now, enabled) {
+  if (!enabled) {
+    if (action === "withdraw_share" || action === "erase")
+      request.values[REQUEST_COL["Sharing withdrawn at"]] = now.toISOString();
+    if (action === "withdraw_contact" || action === "erase")
+      request.values[REQUEST_COL["Contact withdrawn at"]] = now.toISOString();
+    if (action === "erase")
+      request.values[REQUEST_COL["Erasure requested at"]] = now.toISOString();
+    return;
+  }
+  if (action === "withdraw_share" || action === "erase")
+    requestWrite_(sheets.requests, request, "Sharing withdrawn at", now.toISOString(), true);
+  if (action === "withdraw_contact" || action === "erase")
+    requestWrite_(sheets.requests, request, "Contact withdrawn at", now.toISOString(), true);
+  if (action === "erase") {
+    requestWrite_(sheets.requests, request, "Erasure requested at", now.toISOString(), true);
+    requestWrite_(sheets.requests, request, "Deletion status", "pending", true);
+    requestWrite_(sheets.requests, request, "Association cookie digest", "", true);
+    requestWrite_(sheets.requests, request, "Association tab digest", "", true);
+    requestWrite_(sheets.requests, request, "Association expires at", "", true);
+    requestWrite_(sheets.requests, request, "Token status", "erasure_pending", true);
+  }
+}
+
+function tallyResponse_(settings, method, responseId) {
+  if (!settings.TALLY_API_KEY ||
+      !/^[A-Za-z0-9][A-Za-z0-9_-]{2,99}$/.test(responseId || "") ||
+      !/^[A-Za-z0-9][A-Za-z0-9_-]{2,99}$/.test(settings.TALLY_FORM_ID || ""))
+    throw new Error("Tally deletion configuration needs review");
+  const url = "https://api.tally.so/forms/" +
+    encodeURIComponent(settings.TALLY_FORM_ID) + "/submissions/" + encodeURIComponent(responseId);
+  return UrlFetchApp.fetch(url, {
+    method, muteHttpExceptions: true,
+    headers: {
+      Authorization: "Bearer " + settings.TALLY_API_KEY,
+      "tally-version": "2025-02-01",
+      Accept: "application/json",
+    },
+  });
+}
+
+function deleteTallySubmission_(settings, request) {
+  const responseId = value_(request, "Tally response ID");
+  // The saved webhook was accepted only for TALLY_FORM_ID. Check that exact
+  // submission again before touching the supplier copy.
+  const before = tallyResponse_(settings, "get", responseId);
+  if (before.getResponseCode() === 404) return "absent_verified";
+  if (before.getResponseCode() !== 200) throw new Error("Tally precheck failed");
+  let payload;
+  try { payload = JSON.parse(before.getContentText()); }
+  catch (_) { throw new Error("Tally precheck invalid"); }
+  if (!payload?.submission || payload.submission.id !== responseId ||
+      payload.submission.formId !== settings.TALLY_FORM_ID)
+    throw new Error("Tally form or submission mismatch");
+  const removed = tallyResponse_(settings, "delete", responseId);
+  if (removed.getResponseCode() !== 204) throw new Error("Tally delete unconfirmed");
+  const after = tallyResponse_(settings, "get", responseId);
+  if (after.getResponseCode() !== 404) throw new Error("Tally absence unconfirmed");
+  return "trash_verified";
+}
+
+function includesAddress_(header, address) {
+  return String(header || "").toLowerCase().split(",").some((part) =>
+    part.trim() === address || part.trim().endsWith("<" + address + ">"));
+}
+
+function exactAutomatedMessage_(message, request, kind) {
+  if (kind === "access_email" && !TOKEN_PATTERN.test(value_(request, "Token") || ""))
+    return false;
+  const subject = kind === "access_email" ? "Your Workplace AI Visibility Check" :
+    "Visibility Check contact request " + requestValue_(request, "Request ID");
+  if (message.getSubject() !== subject ||
+      !includesAddress_(message.getFrom(), "ben@waia.co.uk")) return false;
+  const recipient = kind === "access_email" ? value_(request, "Email") : "ben@waia.co.uk";
+  if (!includesAddress_(message.getTo(), recipient)) return false;
+  const marker = kind === "access_email"
+    ? ACCESS_PAGE_URL + "?token=" + value_(request, "Token")
+    : "Request ID: " + requestValue_(request, "Request ID");
+  if (!marker || !message.getPlainBody().includes(marker)) return false;
+  const reference = kind === "access_email"
+    ? dateMs_(value_(request, "Requested at"))
+    : dateMs_(requestValue_(request, "Contact requested at"));
+  const messageTime = message.getDate().getTime();
+  return Number.isFinite(reference) && Math.abs(messageTime - reference) <= 2 * DAY_MS;
+}
+
+function findAutomatedMessage_(request, kind) {
+  const idColumn = kind === "access_email" ? "Access email message ID" : "Notification message ID";
+  const knownId = requestValue_(request, idColumn);
+  if (knownId) {
+    const known = GmailApp.getMessageById(knownId);
+    if (!exactAutomatedMessage_(known, request, kind))
+      throw new Error("Saved Gmail message ID mismatch");
+    return known;
+  }
+  const subject = kind === "access_email" ? "Your Workplace AI Visibility Check" :
+    "Visibility Check contact request " + requestValue_(request, "Request ID");
+  const recipient = kind === "access_email" ? value_(request, "Email") : "ben@waia.co.uk";
+  const reference = kind === "access_email" ? dateMs_(value_(request, "Requested at")) :
+    dateMs_(requestValue_(request, "Contact requested at"));
+  if (!Number.isFinite(reference)) throw new Error("Gmail reference date missing");
+  const after = Utilities.formatDate(new Date(reference - 3 * DAY_MS), "UTC", "yyyy/MM/dd");
+  const before = Utilities.formatDate(new Date(reference + 4 * DAY_MS), "UTC", "yyyy/MM/dd");
+  const query = 'in:anywhere subject:"' + subject + '" to:' + recipient +
+    ' after:' + after + ' before:' + before;
+  const threads = GmailApp.search(query, 0, 21);
+  if (threads.length > 20) throw new Error("Gmail search too broad");
+  const matches = [];
+  for (const thread of threads) {
+    for (const message of thread.getMessages()) {
+      if (exactAutomatedMessage_(message, request, kind)) matches.push(message);
+    }
+  }
+  if (matches.length !== 1) throw new Error("Gmail message needs manual review");
+  return matches[0];
+}
+
+function deleteAutomatedMessage_(sheet, request, kind) {
+  const message = findAutomatedMessage_(request, kind);
+  const idColumn = kind === "access_email" ? "Access email message ID" : "Notification message ID";
+  requestWrite_(sheet, request, idColumn, message.getId(), true);
+  SpreadsheetApp.flush();
+  if (!message.isInTrash()) message.moveToTrash();
+  message.refresh();
+  if (!message.isInTrash()) throw new Error("Gmail Trash not confirmed");
+  return "trash_verified";
+}
+
+function supplierOperation_(sheet, request, statusHeading, attemptsHeading, run, fn) {
+  const status = requestValue_(request, statusHeading);
+  if (["trash_verified", "absent_verified", "not_applicable"].includes(status)) return true;
+  if (status === "needs_review") { run.failures++; run.pendingReview = true; return false; }
+  const attempts = Number(requestValue_(request, attemptsHeading) || 0);
+  if (attempts >= MAX_DELETE_ATTEMPTS) {
+    requestWrite_(sheet, request, statusHeading, "needs_review", run.enabled);
+    run.failures++;
+    run.attention++;
+    run.pendingReview = true;
+    run.attentionRows.push(request);
+    return false;
+  }
+  if (!run.enabled) { run.wouldRemove++; return false; }
+  // Persist the attempt before the supplier call; an uncertain response still
+  // consumes an attempt and cannot create unbounded retries.
+  requestWrite_(sheet, request, attemptsHeading, attempts + 1, true);
+  SpreadsheetApp.flush();
+  try {
+    const outcome = fn();
+    requestWrite_(sheet, request, statusHeading, outcome, true);
+    run.removed++;
+    return true;
+  } catch (_) {
+    const next = attempts + 1 >= MAX_DELETE_ATTEMPTS ? "needs_review" : "retry";
+    requestWrite_(sheet, request, statusHeading, next, true);
+    run.failures++;
+    if (next === "needs_review") {
+      run.attention++;
+      run.pendingReview = true;
+      run.attentionRows.push(request);
+    }
+    return false;
+  }
+}
+
+function removeResult_(sheets, request, result, run) {
+  if (!run.enabled) { run.wouldRemove++; return false; }
+  const attempts = Number(result.values[RESULT_COL["Deletion attempts"]] || 0);
+  if (result.values[RESULT_COL["Deletion status"]] === "needs_review") {
+    run.failures++;
+    run.pendingReview = true;
+    return false;
+  }
+  if (attempts >= MAX_DELETE_ATTEMPTS) {
+    resultWrite_(sheets.results, result, "Deletion status", "needs_review", true);
+    run.failures++;
+    run.attention++;
+    run.pendingReview = true;
+    if (request) run.attentionRows.push(request);
+    return false;
+  }
+  resultWrite_(sheets.results, result, "Deletion attempts", attempts + 1, true);
+  SpreadsheetApp.flush();
+  try {
+    sheets.results.deleteRow(result.row);
+  } catch (_) {
+    const next = attempts + 1 >= MAX_DELETE_ATTEMPTS ? "needs_review" : "retry";
+    resultWrite_(sheets.results, result, "Deletion status", next, true);
+    run.failures++;
+    if (next === "needs_review") {
+      run.attention++;
+      run.pendingReview = true;
+      if (request) run.attentionRows.push(request);
+    }
+    return false;
+  }
+  run.removed++;
+  if (request) {
+    try { requestWrite_(sheets.requests, request, "Shared at", "", true); }
+    catch (_) { run.failures++; }
+  }
+  return true;
+}
+
+function processRetentionRequest_(sheets, request, settings, run, now) {
+  const id = requestValue_(request, "Request ID");
+  if (requestValue_(request, "Contact requested at") &&
+      ["attempted", "needs_review"].includes(requestValue_(request, "Notification status"))) {
+    run.failures++;
+    run.pendingReview = true;
+    if (!requestValue_(request, "Recovery alert attempted at")) {
+      run.attention++;
+      run.attentionRows.push(request);
+    }
+  }
+  if (!requestValue_(request, "Notification deletion status") &&
+      !requestValue_(request, "Contact requested at")) {
+    if (run.enabled)
+      requestWrite_(sheets.requests, request, "Notification deletion status", "not_applicable", true);
+    else request.values[REQUEST_COL["Notification deletion status"]] = "not_applicable";
+  }
+  let result = resultRecords_(sheets.results).find((row) =>
+    row.values[RESULT_COL["Request ID"]] === id);
+  if (!result && requestValue_(request, "Shared at"))
+    requestWrite_(sheets.requests, request, "Shared at", "", run.enabled);
+  const requestDeadline = retentionDeadline_(request, result);
+  if (!Number.isFinite(requestDeadline)) {
+    run.failures++;
+    run.attention++;
+    run.attentionRows.push(request);
+    return;
+  }
+  const erase = Boolean(requestValue_(request, "Erasure requested at"));
+  const requestDue = erase || requestDeadline <= now.getTime();
+  const resultDue = result && (erase || resultDeadline_(request, result) <= now.getTime());
+  const tallyDue = erase || dateMs_(value_(request, "Requested at")) + 30 * DAY_MS <= now.getTime();
+  const accessReference = dateMs_(value_(request, "Sent at")) ||
+    dateMs_(value_(request, "Requested at"));
+  const accessDue = erase || accessReference + 30 * DAY_MS <= now.getTime();
+  const notificationReference = dateMs_(requestValue_(request, "Notification sent at")) ||
+    dateMs_(requestValue_(request, "Notification attempted at")) ||
+    dateMs_(requestValue_(request, "Contact requested at"));
+  const notificationDue = requestValue_(request, "Notification deletion status") !== "not_applicable" &&
+    (requestDue || Number.isFinite(notificationReference) &&
+      notificationReference + 30 * DAY_MS <= now.getTime());
+  if (requestDue || resultDue || tallyDue || accessDue || notificationDue) run.processed++;
+
+  if (run.enabled) {
+    requestWrite_(sheets.requests, request, "Request retention deadline",
+      new Date(requestDeadline).toISOString(), true);
+    if (dateMs_(requestValue_(request, "Association expires at")) <= now.getTime()) {
+      requestWrite_(sheets.requests, request, "Association cookie digest", "", true);
+      requestWrite_(sheets.requests, request, "Association tab digest", "", true);
+      requestWrite_(sheets.requests, request, "Association expires at", "", true);
+    }
+    if (dateMs_(value_(request, "Expires at")) <= now.getTime() &&
+        value_(request, "Token status") === "unused")
+      requestWrite_(sheets.requests, request, "Token status", "expired", true);
+    if (requestDue) {
+      if (requestValue_(request, "Deletion status") !== "needs_review")
+        requestWrite_(sheets.requests, request, "Deletion status", "pending", true);
+      requestWrite_(sheets.requests, request, "Association cookie digest", "", true);
+      requestWrite_(sheets.requests, request, "Association tab digest", "", true);
+      requestWrite_(sheets.requests, request, "Association expires at", "", true);
+      requestWrite_(sheets.requests, request, "Token status", "retention_pending", true);
+      requestWrite_(sheets.requests, request, "First name", "", true);
+      requestWrite_(sheets.requests, request, "Organisation", "", true);
+    }
+    if (result)
+      resultWrite_(sheets.results, result, "Retention deadline",
+        new Date(resultDeadline_(request, result)).toISOString(), true);
+  }
+
+  if (resultDue) {
+    removeResult_(sheets, request, result, run);
+    result = resultRecords_(sheets.results).find((row) =>
+      row.values[RESULT_COL["Request ID"]] === id);
+  }
+  if (tallyDue) {
+    const done = supplierOperation_(sheets.requests, request,
+      "Tally deletion status", "Tally deletion attempts", run,
+      () => deleteTallySubmission_(settings, request));
+    if (done && run.enabled)
+      requestWrite_(sheets.requests, request, "Tally response ID", "", true);
+  }
+  if (accessDue) {
+    const done = supplierOperation_(sheets.requests, request,
+      "Access email deletion status", "Access email deletion attempts", run,
+      () => deleteAutomatedMessage_(sheets.requests, request, "access_email"));
+    if (done && run.enabled) {
+      requestWrite_(sheets.requests, request, "Token", "", true);
+      requestWrite_(sheets.requests, request, "Notes", "", true);
+      requestWrite_(sheets.requests, request, "Access email message ID", "", true);
+    }
+  }
+  if (notificationDue) {
+    const done = supplierOperation_(sheets.requests, request,
+      "Notification deletion status", "Notification deletion attempts", run,
+      () => deleteAutomatedMessage_(sheets.requests, request, "notification"));
+    if (done && run.enabled)
+      requestWrite_(sheets.requests, request, "Notification message ID", "", true);
+  }
+  if (!requestDue) return;
+  const suppliersDone = ["Tally deletion status", "Access email deletion status",
+    "Notification deletion status"].every((heading) =>
+    ["trash_verified", "absent_verified", "not_applicable"].includes(requestValue_(request, heading)));
+  if (!suppliersDone || result) {
+    if (run.enabled && ["trash_verified", "absent_verified"].includes(
+        requestValue_(request, "Access email deletion status")))
+      requestWrite_(sheets.requests, request, "Email", "", true);
+    return;
+  }
+  if (!run.enabled) { run.wouldRemove++; return; }
+  const attempts = Number(requestValue_(request, "Request deletion attempts") || 0);
+  if (attempts >= MAX_DELETE_ATTEMPTS) {
+    if (requestValue_(request, "Deletion status") !== "needs_review") {
+      requestWrite_(sheets.requests, request, "Deletion status", "needs_review", true);
+      run.attention++;
+      run.pendingReview = true;
+      run.attentionRows.push(request);
+    }
+    run.pendingReview = true;
+    run.failures++;
+    return;
+  }
+  requestWrite_(sheets.requests, request, "Request deletion attempts", attempts + 1, true);
+  SpreadsheetApp.flush();
+  try {
+    sheets.requests.deleteRow(request.row);
+    run.removed++;
+  } catch (_) {
+    const next = attempts + 1 >= MAX_DELETE_ATTEMPTS ? "needs_review" : "pending";
+    requestWrite_(sheets.requests, request, "Deletion status", next, true);
+    run.failures++;
+    if (next === "needs_review") {
+      run.attention++;
+      run.pendingReview = true;
+      run.attentionRows.push(request);
+    }
+  }
+}
+
+function refreshAggregateInsights_(sheets) {
+  const active = newRecords_(sheets.requests).filter((record) =>
+    requestValue_(record, "Deletion status") === "active");
+  const byId = new Map(active.map((record) => [requestValue_(record, "Request ID"), record]));
+  if (byId.size !== active.length || byId.has(""))
+    throw new Error("Aggregate source has duplicate or missing request IDs");
+  const results = resultRecords_(sheets.results).filter((row) =>
+    row.values[RESULT_COL["Deletion status"]] === "active" &&
+    byId.has(row.values[RESULT_COL["Request ID"]]) &&
+    !requestValue_(byId.get(row.values[RESULT_COL["Request ID"]]), "Sharing withdrawn at"));
+  const resultIds = new Set(results.map((row) => row.values[RESULT_COL["Request ID"]]));
+  if (resultIds.size !== results.length) throw new Error("Aggregate source has duplicate results");
+  const next = [
+    ["Access requests", active.length, "Current retained cohort; not a lifetime total"],
+    ["Access redeemed", active.filter((row) => Boolean(value_(row, "Redeemed at"))).length,
+      "Current retained cohort"],
+    ["Findings voluntarily shared", results.length,
+      "Only voluntary sharers; not representative of all respondents"],
+    ["Contact requested", active.filter((row) =>
+      Boolean(requestValue_(row, "Contact requested at")) &&
+      !requestValue_(row, "Contact withdrawn at")).length, "Current active contact requests"],
+  ];
+  const current = sheets.aggregate.getRange(2, 1, 4, 3).getValues();
+  if (next.some((row, i) => row.some((value, j) => value !== current[i][j])))
+    sheets.aggregate.getRange(2, 1, 4, 3).setValues(next);
+}
+
+function sendRetentionAttention_(sheets, run, now) {
+  if (!run.enabled || run.attention === 0) return;
+  const properties = PropertiesService.getScriptProperties();
+  if (run.globalAttention && run.attentionRows.length === 0 &&
+      properties.getProperty("RETENTION_GLOBAL_ALERT_AT")) return;
+  const unique = [...new Map(run.attentionRows.map((row) =>
+    [requestValue_(row, "Request ID"), row])).values()].filter((row) =>
+      !requestValue_(row, "Recovery alert attempted at"));
+  if (run.attentionRows.length > 0 && unique.length === 0) return;
+  for (const row of unique)
+    requestWrite_(sheets.requests, row, "Recovery alert attempted at", now.toISOString(), true);
+  if (run.globalAttention)
+    properties.setProperty("RETENTION_GLOBAL_ALERT_AT", now.toISOString());
+  SpreadsheetApp.flush();
+  try {
+    GmailApp.sendEmail("ben@waia.co.uk", "Visibility Check retention needs attention",
+      "A Visibility Check deletion operation needs review. Open the private Requests and Results tabs; check needs_review states, duplicate IDs and orphan rows. No personal details are included in this alert.",
+      { from: "ben@waia.co.uk", replyTo: "ben@waia.co.uk", name: "Ben Cooper | WAIA" });
+  } catch (_) { console.warn("Visibility Check: retention alert uncertain; inspect private sheet"); }
+}
+
+function runRetention_(source, requestId, action) {
+  const settings = config_();
+  const sheets = retentionSheets_(settings);
+  const enabled = settings.RETENTION_DELETION_ENABLED === "true";
+  if (enabled && !settings.TALLY_API_KEY)
+    throw new Error("TALLY_API_KEY required before enabling deletion");
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(2000)) throw new Error("Retention busy; retry later");
+  try {
+    const now = new Date();
+    const run = { mode: enabled ? "enabled" : "dry_run", enabled,
+      processed: 0, removed: 0, wouldRemove: 0, failures: 0, attention: 0,
+      pendingReview: false, globalAttention: false,
+      attentionRows: [] };
+    const requests = newRecords_(sheets.requests);
+    const ids = requests.map((record) => requestValue_(record, "Request ID"));
+    const resultIds = resultRecords_(sheets.results).map((record) =>
+      record.values[RESULT_COL["Request ID"]]);
+    if (ids.includes("") || new Set(ids).size !== ids.length ||
+        resultIds.includes("") || new Set(resultIds).size !== resultIds.length) {
+      run.failures++;
+      run.attention++;
+      run.pendingReview = true;
+      run.globalAttention = true;
+    } else {
+      const selected = source === "individual"
+        ? requests.filter((row) => requestValue_(row, "Request ID") === requestId)
+        : requests;
+      if (source === "individual" && selected.length !== 1)
+        throw new Error("Request ID must identify one row");
+      for (const record of selected.sort((a, b) => b.row - a.row)) {
+        if (source === "individual") {
+          applyIndividualAction_(sheets, record, action, now, enabled);
+          processRetentionRequest_(sheets, record, settings, run, now);
+        } else {
+          try { processRetentionRequest_(sheets, record, settings, run, now); }
+          catch (_) {
+            run.failures++;
+            run.attention++;
+            run.pendingReview = true;
+            run.attentionRows.push(record);
+          }
+        }
+      }
+      if (source === "scheduled") {
+        const remaining = new Set(newRecords_(sheets.requests).map((row) =>
+          requestValue_(row, "Request ID")));
+        for (const orphan of resultRecords_(sheets.results).sort((a, b) => b.row - a.row)) {
+          if (!remaining.has(orphan.values[RESULT_COL["Request ID"]])) {
+            run.processed++;
+            run.failures++;
+            run.attention++;
+            run.pendingReview = true;
+            run.globalAttention = true;
+            removeResult_(sheets, null, orphan, run);
+          }
+        }
+      }
+      if (enabled) {
+        try { refreshAggregateInsights_(sheets); }
+        catch (_) {
+          run.failures++;
+          run.attention++;
+          run.pendingReview = true;
+          run.globalAttention = true;
+        }
+      }
+    }
+    if (enabled && !run.globalAttention)
+      PropertiesService.getScriptProperties().deleteProperty("RETENTION_GLOBAL_ALERT_AT");
+    sheets.log.appendRow([now.toISOString(), run.mode, run.processed, run.removed,
+      run.failures, run.pendingReview ? "attention_required" : run.failures ? "retry_pending" : "clear"]);
+    sendRetentionAttention_(sheets, run, now);
+    console.log("Visibility Check retention " + run.mode + ": " +
+      run.processed + " records, " + run.removed + " removals, " +
+      run.failures + " unresolved operations");
+    return { mode: run.mode, processed: run.processed, removed: run.removed,
+      wouldRemove: run.wouldRemove, failures: run.failures,
+      recovery: run.pendingReview ? "attention_required" : run.failures ? "retry_pending" : "clear" };
+  } finally { lock.releaseLock(); }
 }
 
 // BEGIN GENERATED RESULT RULES

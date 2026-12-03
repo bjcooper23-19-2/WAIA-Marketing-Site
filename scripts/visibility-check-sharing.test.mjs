@@ -16,10 +16,14 @@ const headers = {
     "Notification status", "Notification attempted at", "Notification sent at",
     "Notification message ID", "Shared at", "Access email message ID",
     "Request retention deadline", "Tally deletion status", "Access email deletion status",
-    "Deletion status"],
+    "Deletion status", "Tally deletion attempts", "Access email deletion attempts",
+    "Notification deletion status", "Notification deletion attempts", "Contact withdrawn at",
+    "Sharing withdrawn at", "Erasure requested at", "Result deletion attempts",
+    "Request deletion attempts", "Recovery alert attempted at"],
   Results: ["Request ID", "Shared at", "Assessment version", "Privacy notice version",
     "Sharing wording version", ...areas.map(({ id }) => id), "Conclusion", "Priority IDs",
-    "Priority summaries", "Recommended actions", "Retention deadline", "Deletion status"],
+    "Priority summaries", "Recommended actions", "Retention deadline", "Deletion status",
+    "Deletion attempts"],
   "Retention Log": ["Run at", "Mode", "Records processed", "Successful removals",
     "Outstanding failures", "Recovery status"],
   "Aggregate Insights": ["Measure", "Current retained cohort", "Notes"],
@@ -40,6 +44,7 @@ function mockSheet(name, initial = [headers[name]]) {
     setFrozenRows() {},
     getRange(row, column, height = 1, width = 1) {
       return {
+        getValue: () => rows[row - 1]?.[column - 1] ?? "",
         getValues: () => Array.from({ length: height }, (_, i) =>
           Array.from({ length: width }, (_, j) => rows[row - 1 + i]?.[column - 1 + j] ?? "")),
         setValue: (value) => {
@@ -56,22 +61,33 @@ function mockSheet(name, initial = [headers[name]]) {
       };
     },
     appendRow(values) { rows.push([...values]); },
+    deleteRow(row) { rows.splice(row - 1, 1); },
   };
 }
-function harness({ legacy = false, notificationFails = false } = {}) {
+function harness({ legacy = false, notificationFails = false, tallyFails = false,
+  gmailDeleteFails = false } = {}) {
   const tabs = Object.fromEntries(Object.keys(headers).map((name) => [name, mockSheet(name)]));
   const old = mockSheet("Requests", [headers.Requests.slice(0, 12)]);
   const sends = [];
+  const messages = [];
+  const tallySubmissions = new Set();
+  const tallyCalls = [];
+  const triggers = [];
+  const failures = { tally: tallyFails, gmail: gmailDeleteFails,
+    notification: notificationFails, lock: false,
+    tallyFormMismatch: false, tallyNoAbsent: false };
   let uuid = 0;
   const properties = {
     SHEET_ID: "new-sheet", WEBHOOK_SECRET: secret, TALLY_FORM_ID: "form123",
-    PROXY_SECRET: proxySecret, VISIBILITY_ACTIONS_ENABLED: "true",
+    SETUP_SHEET_ID: "new-sheet", PROXY_SECRET: proxySecret,
+    VISIBILITY_ACTIONS_ENABLED: "true", TALLY_API_KEY: "fictional-api-key",
     ...(legacy ? { LEGACY_SHEET_ID: "old-sheet" } : {}),
   };
   const context = vm.createContext({
     PropertiesService: { getScriptProperties: () => ({
       getProperties: () => properties, getProperty: (key) => properties[key],
       setProperty: (key, value) => { properties[key] = value; },
+      deleteProperty: (key) => { delete properties[key]; },
     }) },
     SpreadsheetApp: {
       flush() {},
@@ -89,15 +105,58 @@ function harness({ legacy = false, notificationFails = false } = {}) {
     GmailApp: {
       sendEmail(...args) {
         sends.push(args);
-        if (notificationFails && args[0] === "ben@waia.co.uk") throw new Error("mail unavailable");
+        if (failures.notification && args[1].startsWith("Visibility Check contact request "))
+          throw new Error("mail unavailable");
+        const [to, subject, body, options] = args;
+        let inTrash = false;
+        const message = {
+          id: "message-" + messages.length, date: new Date(),
+          getId() { return this.id; }, getSubject: () => subject,
+          getFrom: () => options?.from || "ben@waia.co.uk", getTo: () => to,
+          getPlainBody: () => body, getDate() { return this.date; },
+          isInTrash: () => inTrash,
+          moveToTrash() { if (failures.gmail) throw new Error("Gmail unavailable"); inTrash = true; },
+          refresh() {},
+        };
+        messages.push(message);
       },
+      getMessageById: (id) => {
+        const message = messages.find((item) => item.id === id);
+        if (!message) throw new Error("Gmail message not found");
+        return message;
+      },
+      search: (_query, _start, max) => messages.slice(0, max).map((message) => ({
+        getMessages: () => [message],
+      })),
+    },
+    UrlFetchApp: { fetch: (url, options) => {
+      const path = new URL(url).pathname.split("/");
+      const formId = path[2];
+      const responseId = path[4];
+      tallyCalls.push({ formId, responseId, method: options.method });
+      const code = failures.tally ? 500 : options.method === "delete"
+        ? tallySubmissions.delete(responseId) ? 204 : 404
+        : tallySubmissions.has(responseId) || failures.tallyNoAbsent ? 200 : 404;
+      return {
+        getResponseCode: () => code,
+        getContentText: () => JSON.stringify({ submission: {
+          id: responseId, formId: failures.tallyFormMismatch ? "another-form" : formId,
+        } }),
+      };
+    } },
+    ScriptApp: {
+      getProjectTriggers: () => triggers,
+      newTrigger: (handler) => ({ timeBased: () => ({ everyDays: () => ({
+        create: () => triggers.push({ getHandlerFunction: () => handler }),
+      }) }) }),
     },
     Utilities: {
       DigestAlgorithm: { SHA_256: "SHA_256" }, Charset: { UTF_8: "UTF_8" },
       computeDigest: (_algorithm, value) => [...createHash("sha256").update(value).digest()],
       getUuid: () => `${(++uuid).toString(16).padStart(8, "0")}-aaaa-4aaa-8aaa-aaaaaaaaaaaa`,
+      formatDate: (date) => date.toISOString().slice(0, 10).replaceAll("-", "/"),
     },
-    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => !failures.lock, releaseLock() {} }) },
     ContentService: {
       MimeType: { JSON: "application/json" },
       createTextOutput: (text) => ({ text, setMimeType() { return this; } }),
@@ -121,17 +180,22 @@ function harness({ legacy = false, notificationFails = false } = {}) {
       ] },
     }) },
   }).text;
+  const submitTally = (responseId = "response123") => {
+    tallySubmissions.add(responseId);
+    return tally(responseId);
+  };
   const redeem = (token, key = tabKey, cookie = binding) =>
     invoke("redeem_associated", { token, tab_key: key, cookie_secret: cookie });
   const share = (values = answers, key = tabKey, cookie = binding) =>
     invoke("share", { ...sharePayload(values, key), cookie_secret: cookie });
   const contact = (key = tabKey, cookie = binding) =>
     invoke("contact", { ...contactPayload(key), cookie_secret: cookie });
-  return { tabs, old, sends, properties, invoke, tally, redeem, share, contact };
+  return { tabs, old, sends, messages, tallySubmissions, tallyCalls, failures,
+    triggers, properties, context, invoke, tally, submitTally, redeem, share, contact };
 }
 function ready(options) {
   const h = harness(options);
-  assert.match(h.tally(), /access email sent/);
+  assert.match(h.submitTally(), /access email sent/);
   const token = h.tabs.Requests.rows[1][5];
   assert.deepEqual(h.redeem(token), { ok: true });
   return { ...h, token };
@@ -342,6 +406,341 @@ test("replacement setup creates and validates four tabs without switching the li
     assert.deepEqual(tabs[name].rows[0], expected);
   tabs.Results.rows[0][0] = "Wrong header";
   assert.throws(() => context.setupReplacementSpreadsheet(), /unexpected headers/);
+});
+function ageRequest(h, days = 31) {
+  const time = new Date(Date.now() - days * 86400000).toISOString();
+  const row = h.tabs.Requests.rows[1];
+  row[0] = time;
+  row[8] = time;
+  row[10] = new Date(Date.now() - (days - 7) * 86400000).toISOString();
+  row[24] = new Date(Date.now() - (days - 30) * 86400000).toISOString();
+  h.messages[0].date = new Date(time);
+  return row;
+}
+test("daily trigger installs once and dry-run leaves respondent records and suppliers untouched", () => {
+  const h = ready();
+  ageRequest(h);
+  assert.match(h.context.installDailyRetentionTrigger(), /One daily/);
+  h.context.installDailyRetentionTrigger();
+  assert.equal(h.triggers.length, 1);
+  const before = JSON.stringify([h.tabs.Requests.rows, h.tabs.Results.rows]);
+  const result = h.context.runDailyRetention();
+  assert.equal(result.mode, "dry_run");
+  assert.ok(result.wouldRemove >= 2);
+  assert.equal(JSON.stringify([h.tabs.Requests.rows, h.tabs.Results.rows]), before);
+  assert.equal(h.tallyCalls.length, 0);
+  assert.equal(h.messages[0].isInTrash(), false);
+  assert.equal(h.tabs["Retention Log"].rows[1][1], "dry_run");
+});
+test("expiry removes one exact Tally submission and Gmail message, then the request", () => {
+  const h = ready();
+  ageRequest(h);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  const first = h.context.runDailyRetention();
+  assert.equal(first.mode, "enabled");
+  assert.equal(first.failures, 0);
+  assert.equal(h.tabs.Requests.rows.length, 1);
+  assert.equal(h.tallySubmissions.has("response123"), false);
+  assert.deepEqual(h.tallyCalls.map((call) => call.method), ["get", "delete", "get"]);
+  assert.equal(h.messages[0].isInTrash(), true);
+  assert.equal(h.tabs["Aggregate Insights"].rows[1][1], 0);
+  assert.equal(h.context.runDailyRetention().removed, 0);
+});
+test("a recent voluntary share survives access supplier cleanup without extending Tally or Gmail", () => {
+  const h = ready();
+  assert.equal(h.share().ok, true);
+  ageRequest(h);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  const run = h.context.runDailyRetention();
+  assert.equal(run.failures, 0);
+  assert.equal(h.tabs.Requests.rows.length, 2);
+  assert.equal(h.tabs.Results.rows.length, 2);
+  assert.equal(h.tallySubmissions.size, 0);
+  assert.equal(h.messages[0].isInTrash(), true);
+  assert.equal(h.tabs["Aggregate Insights"].rows[3][1], 1);
+  assert.equal(h.context.runDailyRetention().removed, 0);
+  assert.equal(h.tabs["Aggregate Insights"].rows[3][1], 1);
+});
+test("sharing consent withdrawal deletes findings while retaining a separate contact request", () => {
+  const h = ready();
+  assert.equal(h.share().ok, true);
+  assert.equal(h.contact().ok, true);
+  h.properties.RETENTION_REQUEST_ID = h.tabs.Requests.rows[1][12];
+  h.properties.RETENTION_REQUEST_ACTION = "withdraw_share";
+  assert.ok(h.context.processIndividualRequestFromProperties().wouldRemove > 0);
+  assert.equal(h.tabs.Results.rows.length, 2);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  assert.equal(h.context.processIndividualRequestFromProperties().failures, 0);
+  assert.equal(h.tabs.Results.rows.length, 1);
+  assert.equal(h.tabs.Requests.rows.length, 2);
+  assert.ok(h.tabs.Requests.rows[1][16]);
+  assert.deepEqual(h.share(), { ok: false });
+  assert.deepEqual(h.contact(), { ok: true, already: true });
+  assert.equal(h.properties.RETENTION_REQUEST_ID, undefined);
+});
+test("contact withdrawal stops further requests but leaves sharing independent", () => {
+  const h = ready();
+  assert.equal(h.contact().ok, true);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.properties.RETENTION_REQUEST_ID = h.tabs.Requests.rows[1][12];
+  h.properties.RETENTION_REQUEST_ACTION = "withdraw_contact";
+  h.context.processIndividualRequestFromProperties();
+  assert.deepEqual(h.contact(), { ok: false });
+  assert.equal(h.share().ok, true);
+  assert.equal(h.tabs.Results.rows.length, 2);
+});
+test("authorised erasure invalidates credentials and removes both tabs after supplier verification", () => {
+  const h = ready();
+  h.share();
+  h.contact();
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.properties.RETENTION_REQUEST_ID = h.tabs.Requests.rows[1][12];
+  h.properties.RETENTION_REQUEST_ACTION = "erase";
+  const run = h.context.processIndividualRequestFromProperties();
+  assert.equal(run.failures, 0);
+  assert.equal(h.tabs.Requests.rows.length, 1);
+  assert.equal(h.tabs.Results.rows.length, 1);
+  assert.equal(h.tallySubmissions.size, 0);
+  assert.equal(h.messages[0].isInTrash(), true);
+  assert.equal(h.messages[1].isInTrash(), true);
+  assert.deepEqual(h.share(), { ok: false });
+});
+test("Tally mismatch and partial failure retain recovery state with bounded attempts", () => {
+  const h = ready();
+  ageRequest(h);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.failures.tallyFormMismatch = true;
+  for (let i = 0; i < 3; i++) h.context.runDailyRetention();
+  const row = h.tabs.Requests.rows[1];
+  assert.equal(row[28], 3);
+  assert.equal(row[25], "needs_review");
+  assert.equal(h.tallyCalls.some((call) => call.method === "delete"), false);
+  assert.equal(h.tallySubmissions.has("response123"), true);
+  assert.equal(h.tabs.Requests.rows.length, 2);
+  assert.equal(h.sends.filter((item) => item[1] === "Visibility Check retention needs attention").length, 1);
+  h.failures.tallyFormMismatch = false;
+  h.properties.RETENTION_REVIEW_REQUEST_ID = row[12];
+  h.properties.RETENTION_REVIEW_OPERATION = "tally";
+  h.properties.RETENTION_REVIEW_OUTCOME = "retry";
+  h.context.reviewRetentionFailureFromProperties();
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.tabs.Requests.rows.length, 1);
+});
+test("Gmail failure keeps the exact message reference and never trashes a conversation thread", () => {
+  const h = ready({ gmailDeleteFails: true });
+  ageRequest(h);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.context.runDailyRetention();
+  assert.equal(h.tabs.Requests.rows.length, 2);
+  assert.equal(h.tabs.Requests.rows[1][26], "retry");
+  assert.equal(h.tabs.Requests.rows[1][23], "message-0");
+  assert.equal(h.messages[0].isInTrash(), false);
+  h.failures.gmail = false;
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.messages[0].isInTrash(), true);
+  assert.equal(h.tabs.Requests.rows.length, 1);
+});
+test("a shared-only result expires 30 days after sharing", () => {
+  const h = ready();
+  h.share();
+  ageRequest(h, 32);
+  const sharedAt = new Date(Date.now() - 31 * 86400000).toISOString();
+  h.tabs.Results.rows[1][1] = sharedAt;
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  const run = h.context.runDailyRetention();
+  assert.equal(run.failures, 0);
+  assert.equal(h.tabs.Results.rows.length, 1);
+  assert.equal(h.tabs.Requests.rows.length, 1);
+});
+test("a contact record and shared result use the contact date for their 12-month deadline", () => {
+  const h = ready();
+  h.share();
+  h.contact();
+  ageRequest(h, 335);
+  const recent = new Date(Date.now() - 330 * 86400000).toISOString();
+  h.tabs.Requests.rows[1][16] = recent;
+  h.tabs.Requests.rows[1][20] = recent;
+  h.messages[1].date = new Date(recent);
+  h.tabs.Results.rows[1][1] = recent;
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.tabs.Requests.rows.length, 2);
+  assert.equal(h.tabs.Results.rows.length, 2);
+  const old = new Date(Date.now() - 400 * 86400000).toISOString();
+  h.tabs.Requests.rows[1][0] = new Date(Date.now() - 405 * 86400000).toISOString();
+  h.tabs.Requests.rows[1][16] = old;
+  h.tabs.Results.rows[1][1] = old;
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.tabs.Requests.rows.length, 1);
+  assert.equal(h.tabs.Results.rows.length, 1);
+});
+test("notification mail is removed at 30 days while its contact request remains", () => {
+  const h = ready();
+  h.contact();
+  ageRequest(h, 31);
+  const old = h.tabs.Requests.rows[1][0];
+  h.tabs.Requests.rows[1][16] = old;
+  h.tabs.Requests.rows[1][19] = old;
+  h.tabs.Requests.rows[1][20] = old;
+  h.messages[1].date = new Date(old);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.messages[1].isInTrash(), true);
+  assert.equal(h.tabs.Requests.rows.length, 2);
+  assert.equal(h.tabs.Requests.rows[1][30], "trash_verified");
+});
+test("a failed contact notification raises one attention alert and supports manual recovery", () => {
+  const h = ready({ notificationFails: true });
+  h.contact();
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  assert.equal(h.context.runDailyRetention().recovery, "attention_required");
+  assert.equal(h.sends.filter((send) => send[1] === "Visibility Check retention needs attention").length, 1);
+  assert.equal(h.context.runDailyRetention().recovery, "attention_required");
+  assert.equal(h.sends.filter((send) => send[1] === "Visibility Check retention needs attention").length, 1);
+  h.failures.notification = false;
+  h.properties.CONTACT_REVIEW_REQUEST_ID = h.tabs.Requests.rows[1][12];
+  h.properties.CONTACT_REVIEW_OUTCOME = "confirmed_not_sent";
+  h.context.reviewContactNotificationFromProperties();
+  assert.equal(h.tabs.Requests.rows[1][18], "sent");
+  assert.equal(h.context.runDailyRetention().recovery, "clear");
+});
+test("Tally deletion stays incomplete until its absence is verified", () => {
+  const h = ready();
+  ageRequest(h);
+  h.failures.tallyNoAbsent = true;
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  const run = h.context.runDailyRetention();
+  assert.ok(run.failures > 0);
+  assert.equal(h.tabs.Requests.rows[1][25], "retry");
+  assert.equal(h.tabs.Requests.rows.length, 2);
+  assert.deepEqual(h.tallyCalls.map((call) => call.method), ["get", "delete", "get"]);
+  h.failures.tallyNoAbsent = false;
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.tabs.Requests.rows.length, 1);
+});
+test("unrelated Gmail messages are never moved with an automated access message", () => {
+  const h = ready();
+  ageRequest(h);
+  h.context.GmailApp.sendEmail("another@example.com", "Another conversation",
+    "Private customer correspondence", { from: "ben@waia.co.uk" });
+  h.messages[1].date = new Date(h.tabs.Requests.rows[1][0]);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.messages[0].isInTrash(), true);
+  assert.equal(h.messages[1].isInTrash(), false);
+});
+test("manual confirmation of an absent automated message resolves a bounded failure", () => {
+  const h = ready();
+  ageRequest(h);
+  h.messages.length = 0;
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  for (let i = 0; i < 3; i++) h.context.runDailyRetention();
+  const row = h.tabs.Requests.rows[1];
+  assert.equal(row[26], "needs_review");
+  assert.equal(h.context.runDailyRetention().recovery, "attention_required");
+  h.properties.RETENTION_REVIEW_REQUEST_ID = row[12];
+  h.properties.RETENTION_REVIEW_OPERATION = "access_email";
+  h.properties.RETENTION_REVIEW_OUTCOME = "confirmed_absent";
+  h.context.reviewRetentionFailureFromProperties();
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.tabs.Requests.rows.length, 1);
+});
+test("orphan results are removed and the reconciliation fault is flagged", () => {
+  const h = ready();
+  h.share();
+  h.tabs.Requests.deleteRow(2);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  const run = h.context.runDailyRetention();
+  assert.equal(h.tabs.Results.rows.length, 1);
+  assert.equal(run.recovery, "attention_required");
+  assert.equal(h.tabs["Retention Log"].rows[1][5], "attention_required");
+});
+test("a failed Results row removal is bounded and can be explicitly retried", () => {
+  const h = ready();
+  h.share();
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.properties.RETENTION_REQUEST_ID = h.tabs.Requests.rows[1][12];
+  h.properties.RETENTION_REQUEST_ACTION = "withdraw_share";
+  const originalDelete = h.tabs.Results.deleteRow;
+  h.tabs.Results.deleteRow = () => { throw new Error("Sheets unavailable"); };
+  h.context.processIndividualRequestFromProperties();
+  h.context.runDailyRetention();
+  h.context.runDailyRetention();
+  assert.equal(h.tabs.Results.rows[1][20], "needs_review");
+  assert.equal(h.tabs.Results.rows[1][21], 3);
+  assert.equal(h.context.runDailyRetention().recovery, "attention_required");
+  h.tabs.Results.deleteRow = originalDelete;
+  h.properties.RETENTION_REVIEW_REQUEST_ID = h.tabs.Requests.rows[1][12];
+  h.properties.RETENTION_REVIEW_OPERATION = "result";
+  h.properties.RETENTION_REVIEW_OUTCOME = "retry";
+  h.context.reviewRetentionFailureFromProperties();
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.tabs.Results.rows.length, 1);
+});
+test("a failed Requests row removal cannot erase the recovery state", () => {
+  const h = ready();
+  ageRequest(h);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  const originalDelete = h.tabs.Requests.deleteRow;
+  h.tabs.Requests.deleteRow = () => { throw new Error("Sheets unavailable"); };
+  for (let i = 0; i < 3; i++) h.context.runDailyRetention();
+  assert.equal(h.tabs.Requests.rows[1][27], "needs_review");
+  assert.equal(h.tabs.Requests.rows[1][36], 3);
+  assert.equal(h.context.runDailyRetention().recovery, "attention_required");
+  assert.equal(h.tabs.Requests.rows[1][27], "needs_review");
+  assert.equal(h.tabs.Requests.rows[1][36], 3);
+  h.tabs.Requests.deleteRow = originalDelete;
+  h.properties.RETENTION_REVIEW_REQUEST_ID = h.tabs.Requests.rows[1][12];
+  h.properties.RETENTION_REVIEW_OPERATION = "request";
+  h.properties.RETENTION_REVIEW_OUTCOME = "retry";
+  h.context.reviewRetentionFailureFromProperties();
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.tabs.Requests.rows.length, 1);
+});
+test("daily cleanup invalidates seven-day links and expired associations", () => {
+  const h = ready();
+  const row = h.tabs.Requests.rows[1];
+  row[6] = "unused";
+  row[10] = new Date(Date.now() - 1000).toISOString();
+  row[13] = "cookie-digest";
+  row[14] = "tab-digest";
+  row[15] = new Date(Date.now() - 1000).toISOString();
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.context.runDailyRetention();
+  assert.equal(row[6], "expired");
+  assert.equal(row[13], "");
+  assert.equal(row[14], "");
+  assert.equal(row[15], "");
+});
+test("aggregates are recomputed from retained unique requests without a completion rate", () => {
+  const h = ready();
+  h.share();
+  h.contact();
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.context.runDailyRetention();
+  const first = h.tabs["Aggregate Insights"].rows.slice(1, 5).map((row) => row[1]);
+  h.context.runDailyRetention();
+  assert.deepEqual(first, [1, 1, 1, 1]);
+  assert.deepEqual(h.tabs["Aggregate Insights"].rows.slice(1, 5).map((row) => row[1]), first);
+  assert.doesNotMatch(JSON.stringify(h.tabs["Aggregate Insights"].rows), /completion rate|ada@example/i);
+});
+test("a concurrent cleanup cannot obtain the script lock or change records", () => {
+  const h = ready();
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.failures.lock = true;
+  const before = JSON.stringify(h.tabs.Requests.rows);
+  assert.throws(() => h.context.runDailyRetention(), /busy/);
+  assert.equal(JSON.stringify(h.tabs.Requests.rows), before);
+});
+test("duplicate stable request IDs fail closed before supplier deletion", () => {
+  const h = ready();
+  ageRequest(h);
+  h.tabs.Requests.rows.push([...h.tabs.Requests.rows[1]]);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  const run = h.context.runDailyRetention();
+  assert.equal(run.recovery, "attention_required");
+  assert.equal(h.tallyCalls.length, 0);
+  assert.equal(h.tabs.Requests.rows.length, 3);
 });
 test("payloads omit private notes and contact is independent of answers", () => {
   const payload = sharePayload({ ...answers, example: "private", focus: "private" }, tabKey);
