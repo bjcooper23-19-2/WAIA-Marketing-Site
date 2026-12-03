@@ -1,0 +1,325 @@
+/* Visibility Check v2 uses the approved editorial foundation and a focused tool layout. */
+.visibility-tool {
+  background: #fff;
+}
+.visibility-tool [hidden] {
+  display: none !important;
+}
+.visibility-tool .tool-wrap {
+  width: min(100% - 80px, 860px);
+  margin-inline: auto;
+}
+.visibility-tool main > .tool-intro {
+  padding-block: clamp(64px, 7vw, 106px) clamp(48px, 5vw, 72px);
+  background: linear-gradient(140deg, #fff 38%, #f2f5f3 100%);
+}
+.visibility-tool .tool-intro h1 {
+  max-width: 16ch;
+  font-size: clamp(58px, 6vw, 88px);
+}
+.visibility-tool .tool-lede {
+  max-width: 60ch;
+  margin-top: 24px;
+  color: var(--body);
+  font-size: clamp(18px, 2vw, 21px);
+  line-height: 1.55;
+}
+.visibility-tool .tool-small {
+  max-width: 64ch;
+  margin-top: 20px;
+  color: var(--body);
+  font-size: 14px;
+}
+.visibility-tool .tool-actions,
+.visibility-tool .check-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  margin-top: 32px;
+}
+.visibility-tool .tool-status {
+  min-height: 1.5em;
+  margin-top: 16px;
+  color: var(--teal-dark);
+}
+.visibility-tool main > .assessment-surface,
+.visibility-tool main > .result-surface {
+  padding-block: clamp(38px, 5vw, 72px) clamp(80px, 8vw, 120px);
+}
+.visibility-tool .assessment-surface {
+  background: #f7f8f5;
+}
+.visibility-tool .progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 25px;
+  border-bottom: 1px solid var(--line);
+  color: var(--teal-dark);
+  font-size: 14px;
+  font-weight: 700;
+}
+.visibility-tool progress {
+  width: min(35%, 200px);
+  height: 9px;
+  accent-color: var(--teal);
+}
+.visibility-tool .check-step {
+  padding-top: 46px;
+}
+.visibility-tool .check-step h2,
+.visibility-tool .result-block h2,
+.visibility-tool .result-cta h2 {
+  font-size: clamp(46px, 4.5vw, 65px);
+}
+.visibility-tool .step-intro {
+  margin-top: 14px;
+  color: var(--body);
+  font-size: 18px;
+}
+.visibility-tool .check-question {
+  min-width: 0;
+  margin: 42px 0 0;
+  padding: 0;
+  border: 0;
+}
+.visibility-tool .check-question legend {
+  max-width: 60ch;
+  padding: 0 0 17px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.visibility-tool .check-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-height: 76px;
+  margin: 9px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+.visibility-tool .check-option:hover {
+  border-color: var(--teal);
+}
+.visibility-tool .check-option:has(input:checked) {
+  border: 2px solid var(--teal);
+  padding: 15px 17px;
+  background: #eef6f4;
+}
+.visibility-tool .check-option:focus-within {
+  outline: 3px solid var(--cyan);
+  outline-offset: 3px;
+}
+.visibility-tool .check-option input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 3px 0 0;
+  accent-color: var(--teal);
+}
+.visibility-tool .check-option input:focus-visible {
+  outline: none;
+}
+.visibility-tool .check-option span span,
+.visibility-tool .check-option strong {
+  display: block;
+}
+.visibility-tool .check-option strong {
+  margin-bottom: 4px;
+  color: var(--teal-dark);
+  font-size: 14px;
+}
+.visibility-tool .check-option span span {
+  color: var(--ink);
+  line-height: 1.5;
+}
+.visibility-tool .check-note {
+  display: block;
+  margin-top: 28px;
+  font-weight: 700;
+}
+.visibility-tool .check-note small {
+  display: block;
+  margin: 5px 0 10px;
+  color: var(--body);
+  font-size: 14px;
+  font-weight: 400;
+}
+.visibility-tool .check-note input {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid #78909c;
+  border-radius: 3px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.visibility-tool .check-controls {
+  justify-content: flex-end;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.visibility-tool .tool-error {
+  margin-top: 25px;
+  padding: 14px 18px;
+  border-left: 4px solid #a23628;
+  background: #fff2ef;
+  color: #7e281f;
+  font-weight: 700;
+}
+.visibility-tool .result-block {
+  padding-block: 56px;
+  border-bottom: 1px solid var(--line);
+}
+.visibility-tool .result-block:first-child {
+  padding-top: 0;
+}
+.visibility-tool .result-block h2 {
+  margin-bottom: 23px;
+}
+.visibility-tool .summary-list,
+.visibility-tool .finding-list,
+.visibility-tool .action-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.visibility-tool .summary-list li,
+.visibility-tool .finding-list li,
+.visibility-tool .action-list li {
+  padding: 19px 0;
+  border-top: 1px solid var(--line);
+}
+.visibility-tool .summary-list h3,
+.visibility-tool .finding-list h3 {
+  font-family: "DM Sans", Arial, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.visibility-tool .summary-list p,
+.visibility-tool .finding-list p {
+  margin-top: 8px;
+  color: var(--body);
+}
+.visibility-tool .status {
+  display: inline-block;
+  margin-top: 7px;
+  color: var(--teal-dark);
+  font-size: 13px;
+  font-weight: 700;
+}
+.visibility-tool .status-unclear {
+  color: #853127;
+}
+.visibility-tool .status-na {
+  color: var(--body);
+}
+.visibility-tool .finding-list li {
+  padding-block: 26px;
+}
+.visibility-tool .action-list {
+  counter-reset: action;
+}
+.visibility-tool .action-list li {
+  display: flex;
+  gap: 20px;
+  line-height: 1.55;
+}
+.visibility-tool .action-list li::before {
+  counter-increment: action;
+  content: counter(action, decimal-leading-zero);
+  color: var(--teal-dark);
+  font-weight: 700;
+}
+.visibility-tool .capability-list {
+  margin: 20px 0 0;
+  padding-left: 24px;
+}
+.visibility-tool .capability-list li {
+  margin: 10px 0;
+}
+.visibility-tool .result-note {
+  margin-top: 18px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.visibility-tool .result-note p {
+  margin-top: 7px;
+}
+.visibility-tool .result-cta {
+  margin-top: 65px;
+  padding: clamp(30px, 5vw, 60px);
+  background: var(--navy);
+  color: #fff;
+}
+.visibility-tool .result-cta .eyebrow {
+  color: #9adbe0;
+}
+.visibility-tool .result-cta p:not(.eyebrow) {
+  margin-top: 22px;
+  color: #d4e2e8;
+}
+.visibility-tool .result-cta .btn.secondary {
+  color: #fff;
+}
+@media (max-width: 600px) {
+  .visibility-tool .tool-wrap {
+    width: min(100% - 40px, 860px);
+  }
+  .visibility-tool .progress-row {
+    display: block;
+  }
+  .visibility-tool progress {
+    width: 100%;
+    margin-top: 14px;
+  }
+  .visibility-tool .check-step {
+    padding-top: 34px;
+  }
+  .visibility-tool .check-option {
+    gap: 12px;
+    padding: 14px;
+  }
+  .visibility-tool .check-option:has(input:checked) {
+    padding: 13px;
+  }
+  .visibility-tool .check-controls {
+    justify-content: space-between;
+  }
+}
+@media print {
+  .visibility-tool .site-header,
+  .visibility-tool .footer,
+  .visibility-tool .result-cta,
+  .visibility-tool .skip-link {
+    display: none !important;
+  }
+  .visibility-tool main > .tool-intro,
+  .visibility-tool main > .result-surface {
+    padding: 0 0 20px;
+    background: #fff;
+  }
+  .visibility-tool .tool-wrap {
+    width: 100%;
+  }
+  .visibility-tool .result-block {
+    padding-block: 20px;
+  }
+  .visibility-tool .result-block h2 {
+    font-size: 35px;
+  }
+  .visibility-tool .summary-list li {
+    break-inside: avoid;
+    padding: 8px 0;
+  }
+}

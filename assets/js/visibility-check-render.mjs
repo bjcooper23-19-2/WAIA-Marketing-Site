@@ -1,34 +1,53 @@
 import { buildResult } from "./visibility-check-results.mjs";
 
-const root = document.querySelector("#results-content");
+const content = document.querySelector("#results-content");
+let stored;
 let result;
-let notes;
 try {
-  notes = JSON.parse(sessionStorage.getItem("waia:visibility-check"));
-  result = buildResult(notes.answers);
+  stored = JSON.parse(sessionStorage.getItem("waia:visibility-check"));
+  result = buildResult(stored.answers);
 } catch {
-  root.innerHTML = `<h2>Your result is not available in this tab.</h2><p>Complete the check to create a fresh result.</p><a class="btn primary dark-on-light" href="/workplace-ai-visibility-check/check/">Start the check</a>`;
-  document.querySelector(".result-details").hidden = true;
-  document.querySelector(".check-bridge").hidden = true;
-  document.querySelector("#result-interpretation").textContent = "Your answers stay in the browser tab where you completed the check.";
+  content.hidden = true;
+  document.querySelector("#result-unavailable").hidden = false;
+}
+
+function addItem(list, headingText, bodyText) {
+  const item = document.createElement("li");
+  const heading = document.createElement("h3");
+  const body = document.createElement("p");
+  heading.textContent = headingText;
+  body.textContent = bodyText;
+  item.append(heading, body);
+  list.append(item);
 }
 
 if (result) {
   document.querySelector("#result-headline").textContent = result.headline;
-  document.querySelector("#result-interpretation").textContent = result.interpretation;
-  document.querySelector("#result-meaning").textContent = result.meaning;
-  document.querySelector("#result-start").textContent = result.start;
-  document.querySelector("#result-then").textContent = `Then: ${result.then}`;
-
-  const list = document.querySelector("#priority-findings");
-  for (const finding of result.priorities) {
+  document.querySelector("#result-introduction").textContent =
+    result.introduction;
+  const summary = document.querySelector("#visibility-summary");
+  for (const area of result.summary) {
+    addItem(summary, area.label, area.detail);
+    const badge = document.createElement("span");
+    badge.className = "status status-" + area.status;
+    badge.textContent = area.statusLabel;
+    summary.lastElementChild.querySelector("h3").after(badge);
+  }
+  const findings = document.querySelector("#priority-findings");
+  if (result.priorities.length) {
+    for (const finding of result.priorities) {
+      addItem(findings, finding.title, finding.body);
+    }
+  } else {
+    document.querySelector("#findings-title").textContent =
+      "No visibility gap identified";
+    document.querySelector("#no-findings").hidden = false;
+  }
+  const actions = document.querySelector("#recommended-actions");
+  for (const action of result.actions) {
     const item = document.createElement("li");
-    const heading = document.createElement("h3");
-    const body = document.createElement("p");
-    heading.textContent = finding.title;
-    body.textContent = finding.body;
-    item.append(heading, body);
-    list.append(item);
+    item.textContent = action.text;
+    actions.append(item);
   }
   const capabilities = document.querySelector("#result-capabilities");
   for (const capability of result.capabilities) {
@@ -36,12 +55,18 @@ if (result) {
     item.textContent = capability;
     capabilities.append(item);
   }
+  if (!result.capabilities.length) {
+    document.querySelector("#capabilities-section").hidden = true;
+  }
   for (const key of ["example", "focus"]) {
-    if (!notes[key]) continue;
-    const destination = document.querySelector(`#note-${key}`);
-    destination.textContent = notes[key];
+    if (!stored[key]) continue;
+    const destination = document.querySelector("#note-" + key);
+    destination.textContent = stored[key];
     destination.closest(".result-note").hidden = false;
   }
+  if (!stored.example && !stored.focus)
+    document.querySelector("#notes-section").hidden = true;
 }
-
-document.querySelector("#print-result").addEventListener("click", () => window.print());
+document
+  .querySelector("#print-result")
+  .addEventListener("click", () => window.print());

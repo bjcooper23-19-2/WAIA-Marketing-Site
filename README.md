@@ -179,7 +179,7 @@ More detail is in `docs/source-attribution.md`.
 
 ## Workplace AI Visibility Check
 
-The free check gives managers seven practical questions about current AI use, affected work, information entered, human review, local practices, manager visibility and capacity. It groups answers as visible, partly visible or unclear and prints a short set of next questions. The dedicated Tally lead form captures contact details and Apps Script automatically sends eligible access requests; answers and notes remain in the visitor's browser tab. The site continues to use Cloudflare Web Analytics only. See `docs/visibility-check.md` for the form, lead retrieval and measurement flow.
+The free check gives managers ten practical questions across visibility, working practices, evidence and value, and management action. It returns a private ten-area summary, up to three answer-grounded findings and practical next actions without a score or benchmark. The dedicated Tally form captures contact details and Apps Script automatically sends eligible access requests; assessment answers and optional notes remain in the visitor's browser tab. The site continues to use Cloudflare Web Analytics only. See `docs/visibility-check.md` for the access, interpretation and measurement flow.
 
 ## Shared Legal Documents
 

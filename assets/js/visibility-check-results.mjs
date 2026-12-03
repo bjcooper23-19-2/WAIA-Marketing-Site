@@ -1,146 +1,266 @@
-export const areas = [
-  { id: "use", label: "Where AI is used" },
-  { id: "work", label: "Work affected" },
-  { id: "data", label: "Information entered" },
-  { id: "review", label: "Human review and judgement" },
-  { id: "consistency", label: "Ways of working across teams" },
-  { id: "managers", label: "Manager visibility" },
-  { id: "capacity", label: "Time and capacity" },
+export const steps = [
+  {
+    title: "Visibility",
+    intro: "Start with what people and managers can describe about real work.",
+  },
+  {
+    title: "Working practices",
+    intro: "Consider information, judgement and how similar work is done.",
+  },
+  {
+    title: "Evidence and value",
+    intro: "Look at outcomes, the evidence behind claims and net capacity.",
+  },
+  {
+    title: "Management action",
+    intro: "Finish with who acts on what you find.",
+  },
 ];
 
-const findings = {
-  visibility: ["Management visibility is fragmented", "Your answers suggest managers have examples of AI use, but the picture varies by team or task. That makes it harder to see where support, review or shared practice would help most.", "Evidence for managers"],
-  discovery: ["Start with the work people are doing", "You cannot yet reliably describe where AI enters recurring work. Without a real example, it is difficult to decide what needs checking or improving.", "Practical application in real work"],
-  information: ["Information use needs a clearer picture", "Your answers do not yet establish what information enters AI tools across common tasks. Looking at one real workflow will show where clearer expectations would help.", "Consistent ways of working"],
-  review: ["Review and judgement depend on local practice", "Some checking may happen, but your answers suggest the review point varies by person or task. This may make it harder to know when a human decision is needed.", "Human review and judgement"],
-  consistency: ["Useful practice may stay within teams", "Teams appear to approach similar AI-assisted work differently without comparing the effect. Useful methods may remain local instead of becoming repeatable practice.", "Consistent ways of working"],
-  capacity: ["Time saved is not yet deliberate value", "You have examples of time saved, but the net effect and destination of that capacity are less clear. Gains may disappear into general workload rather than improving chosen work.", "Turning AI-created capacity into useful work"],
-  scaling: ["Turn strong examples into shared practice", "Your answers describe good visibility and review in current work. Comparing examples across teams can show what is worth repeating and where local differences still matter.", "Consistent ways of working"],
-  value: ["Show what applied AI changes", "A clear picture of use is a strong foundation. The next question is which examples improve the work after checking and rework, and which are worth expanding.", "Practical application in real work"],
-  managerDiscovery: ["Build a view managers can use", "Managers need direct examples from the people doing the work before they can describe AI use across teams. That evidence will help them choose where to look next.", "Evidence for managers"],
-  informationDiscovery: ["Trace information in one task", "As you map a real workflow, note what information people enter into AI tools. That gives you a concrete basis for deciding where clearer expectations are needed.", "Consistent ways of working"],
-  practice: ["Compare practice across teams", "Once review and capacity are clearer in one workflow, compare a similar task elsewhere. The comparison may reveal useful differences or a practice worth sharing.", "Consistent ways of working"],
-  capacityOpportunity: ["Make capacity gains deliberate", "Even with a clear picture of AI use, test the net time gained after checking and rework. Decide which useful work that capacity should support before scaling the approach.", "Turning AI-created capacity into useful work"],
-};
+// Each response describes an observable condition. A fourth choice appears only
+// where the respondent can reasonably establish that an area is out of scope.
+export const areas = [
+  {
+    id: "tools",
+    step: 0,
+    label: "AI tools in day-to-day work",
+    question: "Which AI tools are people using in day-to-day work?",
+    options: [
+      "We can name the tools in use, the teams using them and recent work examples.",
+      "We know some tools and examples, but the picture is incomplete across teams.",
+      "We cannot reliably identify which tools people use in their work.",
+    ],
+    action:
+      "Ask people doing one recurring task which AI tools they use and compare their examples with the current tool list.",
+    capability: "AI Baseline and evidence of real use",
+  },
+  {
+    id: "tasks",
+    step: 0,
+    label: "Tasks and decisions affected",
+    question: "Which recurring tasks and decisions does AI affect?",
+    options: [
+      "We can point to recurring tasks, the AI contribution and decisions that still need a person.",
+      "We have examples of affected tasks, but have not traced the full work or decision points.",
+      "We cannot yet say which recurring work or decisions AI affects.",
+    ],
+    action:
+      "Map one recurring workflow from input to outcome, including where AI contributes and a person decides.",
+    capability: "Evidence from real workflows",
+  },
+  {
+    id: "managers",
+    step: 0,
+    label: "Manager visibility",
+    question: "How reliably can managers describe recent AI-assisted work?",
+    options: [
+      "Managers can discuss recent examples, corrections and outcomes with the people doing the work.",
+      "Managers hear some examples, but their view depends on informal or uneven reporting.",
+      "Managers have little dependable evidence beyond general impressions.",
+    ],
+    action:
+      "Compare a manager's account of one AI-assisted workflow with recent examples from the people doing it.",
+    capability: "Evidence for managers",
+  },
+  {
+    id: "information",
+    step: 1,
+    label: "Information entered into AI tools",
+    question:
+      "What information enters AI tools, and how is appropriate use decided?",
+    options: [
+      "We can describe the information used in common tasks and the expectations people apply before entering it.",
+      "We have some guidance or examples, but cannot consistently connect them to actual inputs.",
+      "We cannot tell what information people enter or how they decide whether it is appropriate.",
+    ],
+    action:
+      "Trace the inputs to one real AI-assisted task and agree what information is appropriate for that tool and purpose.",
+    capability: "Practical guidance tied to work",
+  },
+  {
+    id: "review",
+    step: 1,
+    label: "Human review and judgement",
+    question: "Where do people check AI-assisted work and exercise judgement?",
+    options: [
+      "We can name who reviews important outputs, what they check and who makes the final decision.",
+      "Checking happens, but the reviewer, checks or decision point vary by person or task.",
+      "We cannot identify a dependable review or human decision point.",
+    ],
+    action:
+      "For one output used by others, name the reviewer, the checks and the person responsible for the final decision.",
+    capability: "Human review and judgement in workflows",
+  },
+  {
+    id: "consistency",
+    step: 1,
+    label: "Approaches to similar tasks",
+    question: "How do you compare approaches to similar AI-assisted tasks?",
+    options: [
+      "We have compared similar tasks and can explain which differences improve the work.",
+      "We know approaches differ, but have not compared their effect on the work.",
+      "We do not know whether approaches to similar tasks differ.",
+    ],
+    na: "There are no comparable AI-assisted tasks in our current scope.",
+    action:
+      "Compare two examples of similar work, including inputs, review and outcomes, before deciding what to repeat.",
+    capability: "Shared guidance and repeatable practice",
+  },
+  {
+    id: "outcomes",
+    step: 2,
+    label: "Effect on work outcomes",
+    question:
+      "Can you tell whether AI improves, worsens or leaves work outcomes unchanged?",
+    options: [
+      "We can describe recent outcomes, including where work improved, worsened or stayed the same.",
+      "We have outcome examples, but do not have a balanced view across the work affected.",
+      "We cannot yet tell what happens to outcomes when AI is used.",
+    ],
+    na: "AI is not currently used in work whose outcomes we can assess.",
+    action:
+      "Compare a recent task outcome with and without AI, including quality, checking and rework.",
+    capability: "Evidence of work outcomes",
+  },
+  {
+    id: "evidence",
+    step: 2,
+    label: "Evidence behind improvement claims",
+    question: "What supports claims that AI improves the work?",
+    options: [
+      "Improvement claims are supported by work examples that include outcome, checking and rework.",
+      "We have examples or impressions, but the evidence does not yet cover the full task.",
+      "We cannot substantiate current improvement claims with work evidence.",
+    ],
+    na: "We are not making an improvement claim about current AI use.",
+    action:
+      "Take one improvement claim and record the outcome, checking and rework that support or challenge it.",
+    capability: "Evidence strength and value direction",
+  },
+  {
+    id: "capacity",
+    step: 2,
+    label: "Net capacity and its use",
+    question:
+      "After checking and rework, is capacity gained and where does it go?",
+    options: [
+      "We can identify net capacity after checking and rework, and how it is deliberately used.",
+      "We hear time-saved examples, but the net gain or its subsequent use is only partly clear.",
+      "We do not know whether AI releases net capacity or what happens to it.",
+    ],
+    na: "We have no current capacity-gain claim or expectation to assess.",
+    action:
+      "For one recurring task, compare time saved with checking and rework, then decide where any net capacity should go.",
+    capability: "Indicative capacity evidence",
+  },
+  {
+    id: "action",
+    step: 3,
+    label: "Ownership and follow-up",
+    question:
+      "Who owns action on opportunities and problems found in AI-assisted work?",
+    options: [
+      "A named owner acts on findings and reviews whether the change helped.",
+      "Some findings lead to action, but ownership or follow-up is inconsistent.",
+      "We cannot identify who acts on findings or checks the result.",
+    ],
+    action:
+      "Assign one owner to a specific finding, agree the next change and set a date to review its effect.",
+    capability: "Management action on evidence",
+  },
+];
 
-const unclearFinding = {
-  review: ["The human review point is unclear", "Your answers cannot yet identify a reliable point of human review for AI-assisted work. This may make it harder to know when a person must check or decide before others use the output.", "Human review and judgement"],
-  capacity: ["The effect on capacity is unclear", "You cannot yet tell whether AI saves net time after checking and rework, or where any freed capacity goes. That makes value harder to assess deliberately.", "Turning AI-created capacity into useful work"],
+const labels = {
+  visible: "Visible",
+  partial: "Partly visible",
+  unclear: "Unclear",
+  na: "Not applicable",
 };
-
-// Each pattern gives one conclusion and an ordered set of three operational findings.
-const patterns = {
-  limited: {
-    headline: "You need a clearer picture of where AI is entering work.",
-    interpretation: "Your answers suggest there is too little direct evidence to describe current AI use reliably. Start with one real workflow before deciding which wider practices to change.",
-    meaning: "The immediate gap is discovery. A concrete example will give managers a sound basis for discussing information, review and value.",
-    start: "Choose one recurring task and ask the people doing it where AI enters, what information they use and what happens to the output.",
-    then: "Compare that account with what the manager understands today.",
-    priorities: ["discovery", "managerDiscovery", "informationDiscovery"],
-  },
-  contrast: {
-    headline: "You can see AI use, but have less clarity about what happens around it.",
-    interpretation: "Your answers suggest tools and affected work are comparatively visible. The strongest contrast is weaker evidence of human review or what happens to time saved. This may make it harder to turn visible activity into dependable practice and value.",
-    meaning: "Knowing where AI is used is a foundation. The missing link is how people check its contribution and decide what the resulting capacity is for.",
-    start: "Take one visible AI-assisted workflow and document who checks the output, where human judgement sits and what happens to any time saved.",
-    then: "Compare the account with another team doing similar work.",
-    priorities: ["review", "capacity", "practice"],
-  },
-  fragmented: {
-    headline: "AI use varies across teams, and managers cannot yet see the full picture.",
-    interpretation: "Your answers suggest AI is already part of work, but management visibility varies by team or workflow. Human review and useful ways of working may depend on local habits. That makes it harder to decide where to improve practice or deliberately use capacity gained.",
-    meaning: "Teams are using AI, but managers cannot yet compare how the work is done or reviewed.",
-    start: "Choose one recurring workflow where AI is already used. Document how AI contributes, who reviews the output, where human judgement sits and what happens to any time saved.",
-    then: "Compare that workflow across two teams to see what differs.",
-    priorities: ["visibility", "review", "capacity"],
-  },
-  underused: {
-    headline: "You have useful controls, but less evidence of applied value.",
-    interpretation: "Your answers suggest managers can see AI use and describe review, yet its contribution to recurring work is less clear. The next opportunity is to test where that capability improves a real task.",
-    meaning: "Visibility and review create a sound base. Value becomes clearer when a specific workflow is compared before and after AI contributes.",
-    start: "Choose one recurring task with a clear outcome. Compare the work with and without AI, including checking and rework.",
-    then: "Share the useful approach with a second team.",
-    priorities: ["value", "scaling", "capacityOpportunity"],
-  },
-  emerging: {
-    headline: "You have the foundations of a more repeatable way of working.",
-    interpretation: "Your answers suggest comparatively strong visibility and human review. The next test is whether useful approaches are shared across teams and whether time gained is put to deliberate use.",
-    meaning: "Compare real examples across teams to decide what is worth repeating and where local differences still matter.",
-    start: "Select one AI-assisted workflow with a useful outcome and compare how two teams carry it out, including review and the use of any time saved.",
-    then: "Agree which parts should become common practice.",
-    priorities: ["scaling", "value", "capacityOpportunity"],
-  },
-  visibility: {
-    headline: "AI activity is ahead of management visibility.",
-    interpretation: "Your answers suggest AI already affects work, while managers cannot yet describe its use consistently. That limits their ability to identify where review or shared practice matters most.",
-    meaning: "Examples of use exist, but they have not become a dependable view of the work. Start with direct observation and make that picture shareable.",
-    start: "Map one recurring AI-assisted workflow with the people doing it, then ask the manager to describe the same workflow and compare the two accounts.",
-    then: "Record where review and information use need clearer expectations.",
-    priorities: ["visibility", "review", "consistency"],
-  },
-  assurance: {
-    headline: "AI is affecting work faster than review practice is settling.",
-    interpretation: "Your answers suggest AI contributes to meaningful tasks, but checking and human judgement are less consistent. The practical gap is knowing where a person must review or decide before the work is used.",
-    meaning: "The value of visible AI use depends on dependable human judgement at the points that matter.",
-    start: "Choose one AI-assisted output used by others. Name who checks it, what they check and where a person makes the final decision.",
-    then: "Compare that approach with another similar task.",
-    priorities: ["review", "consistency", "capacity"],
-  },
-  inconsistent: {
-    headline: "You can see AI use, but practice differs across teams.",
-    interpretation: "Your answers suggest visible activity without a shared approach to similar work. Comparing real examples can reveal which differences are useful and which make quality or review harder to manage.",
-    meaning: "Visibility becomes more useful when good local practice is tested, shared and repeated where appropriate.",
-    start: "Compare two teams doing a similar AI-assisted task. Record differences in process, review and outcome, then agree what is worth repeating.",
-    then: "Check whether managers can describe the agreed approach.",
-    priorities: ["consistency", "review", "value"],
-  },
-  reinvestment: {
-    headline: "AI may save time, but the value of that time is unclear.",
-    interpretation: "Your answers suggest AI is used in work, while the net time gained and its destination are less visible. Without that decision, efficiency may be absorbed by the general workload.",
-    meaning: "A time-saved example becomes useful evidence when checking, rework and the next use of capacity are considered together.",
-    start: "Take one recurring task. Compare time saved with checking and rework, then decide where any freed capacity should go.",
-    then: "Review whether that intended benefit happened.",
-    priorities: ["capacity", "value", "consistency"],
-  },
-};
+// Material information, review and evidence gaps lead regardless of positive answers elsewhere.
+const priorityOrder = [
+  "information",
+  "review",
+  "evidence",
+  "outcomes",
+  "capacity",
+  "action",
+  "managers",
+  "tasks",
+  "tools",
+  "consistency",
+];
 
 export function buildResult(answers) {
-  if (!answers || areas.some(({ id }) => !["visible", "partial", "unclear"].includes(answers[id]))) {
+  if (
+    !answers ||
+    areas.some(
+      ({ id, na }) =>
+        !["visible", "partial", "unclear", ...(na ? ["na"] : [])].includes(
+          answers[id],
+        ),
+    )
+  ) {
     throw new Error("Complete each question before viewing your result.");
   }
-  const count = (status) => areas.filter(({ id }) => answers[id] === status).length;
-  const weak = (id) => answers[id] !== "visible";
-  let pattern;
-  if (count("unclear") >= 4 || ["use", "work"].every((id) => answers[id] === "unclear")) pattern = "limited";
-  else if (["use", "work", "data"].filter((id) => answers[id] === "visible").length >= 2 && ["review", "capacity"].every((id) => answers[id] === "unclear")) pattern = "contrast";
-  else if (count("partial") >= 4) pattern = "fragmented";
-  else if (["use", "managers", "review"].every((id) => answers[id] === "visible") && weak("work")) pattern = "underused";
-  else if (count("visible") >= 5) pattern = "emerging";
-  else if (answers.work !== "unclear" && ["use", "managers"].some((id) => answers[id] === "unclear")) pattern = "visibility";
-  else if (answers.work !== "unclear" && weak("review")) pattern = "assurance";
-  else if (weak("consistency")) pattern = "inconsistent";
-  else if (weak("capacity")) pattern = "reinvestment";
-  else pattern = "emerging";
-  const chosen = patterns[pattern];
-  const priorityIds = pattern === "fragmented"
-    ? [
-        ["use", "managers"].some(weak) ? "visibility" : "practice",
-        weak("review") ? "review" : "consistency",
-        weak("capacity") ? "capacity" : weak("data") ? "information" : "value",
-      ]
-    : chosen.priorities;
-  const priorities = [...new Set(priorityIds)].map((id) => {
-    const copy = unclearFinding[id] && answers[id] === "unclear" ? unclearFinding[id] : findings[id];
-    return { id, title: copy[0], body: copy[1], capability: copy[2] };
-  });
-  return {
-    pattern,
-    headline: chosen.headline,
-    interpretation: chosen.interpretation,
-    meaning: chosen.meaning,
-    start: chosen.start,
-    then: chosen.then,
-    priorities,
-    capabilities: [...new Set(priorities.map(({ capability }) => capability))].slice(0, 3),
-  };
+  const summary = areas.map((area) => ({
+    id: area.id,
+    label: area.label,
+    status: answers[area.id],
+    statusLabel: labels[answers[area.id]],
+    detail:
+      answers[area.id] === "na"
+        ? area.na
+        : area.options[
+            ["visible", "partial", "unclear"].indexOf(answers[area.id])
+          ],
+  }));
+  const gaps = areas.filter(({ id }) =>
+    ["partial", "unclear"].includes(answers[id]),
+  );
+  gaps.sort(
+    (a, b) => priorityOrder.indexOf(a.id) - priorityOrder.indexOf(b.id),
+  );
+  const priorities = gaps.slice(0, 3).map((area) => ({
+    id: area.id,
+    title: area.label + ": " + labels[answers[area.id]].toLowerCase(),
+    body: area.options[answers[area.id] === "partial" ? 1 : 2],
+    action: area.action,
+    capability: area.capability,
+  }));
+  const headline = priorities.length
+    ? priorities[0].title.split(":")[0] + " needs a closer look."
+    : "You can describe the applicable areas of AI-assisted work.";
+  const introduction = priorities.length
+    ? "These findings reflect the areas you marked partly visible or unclear. Visible answers describe what you can see; they do not prove effectiveness, safety or compliance."
+    : "Keep the current evidence up to date and test where the work could improve. Visibility alone does not prove effectiveness, safety or compliance.";
+  const actions = priorities.length
+    ? priorities.map(({ id, action }) => ({ id, text: action }))
+    : [
+        {
+          id: "maintain",
+          text: "Review recent work examples with the people doing the work so the management view stays current.",
+        },
+        {
+          id: "test",
+          text: "Test one opportunity to improve a recurring workflow, including outcome, checking and rework.",
+        },
+        {
+          id: "followup",
+          text: "Revisit the evidence and decide whether the change is worth repeating.",
+        },
+      ];
+  const capabilityAreas = priorities.length
+    ? priorities
+    : [...["evidence", "outcomes", "action"], ...areas.map(({ id }) => id)]
+        .map((id) => areas.find((area) => area.id === id))
+        .filter((area) => answers[area.id] === "visible")
+        .filter(
+          (area, index, list) =>
+            list.findIndex(({ id }) => id === area.id) === index,
+        )
+        .slice(0, 3);
+  const capabilities = [
+    ...new Set(capabilityAreas.map(({ capability }) => capability)),
+  ];
+  return { headline, introduction, summary, priorities, actions, capabilities };
 }

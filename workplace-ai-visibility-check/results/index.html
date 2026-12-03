@@ -3,26 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="/assets/css/workplace-ai-academy.css" />
-    <link rel="stylesheet" href="/assets/css/visibility-check.css" />
     <meta name="robots" content="noindex, nofollow" />
+
     <title>Your Workplace AI Visibility Check result | WAIA</title>
     <meta
       name="description"
-      content="Your private Workplace AI Visibility Check result with priority findings and a practical first step."
+      content="Your private management visibility summary and practical next actions."
     />
-    <meta
-      property="og:title"
-      content="Your Workplace AI Visibility Check result | WAIA"
-    />
-    <meta
-      property="og:description"
-      content="Your private Workplace AI Visibility Check result with priority findings and a practical first step."
-    />
-
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="WAIA" />
-    <meta name="twitter:card" content="summary" />
     <link
       rel="icon"
       href="/assets/favicon/waia-favicon.svg"
@@ -33,123 +20,192 @@
       rel="apple-touch-icon"
       href="/assets/favicon/waia-apple-touch-icon.png"
     />
+    <link
+      rel="stylesheet"
+      href="/assets/css/editorial-pages.css?v=20261122-2"
+    />
+    <link
+      rel="stylesheet"
+      href="/assets/css/visibility-tool.css?v=20261203-1"
+    />
   </head>
-  <body class="product-waia visibility-result">
-    <div class="noise"></div>
+  <body class="editorial-page visibility-tool visibility-results">
     <div class="site">
-      <header>
-        <nav class="nav" aria-label="Main navigation">
-          <a class="brand waia-brand" href="/" aria-label="WAIA home"
+      <a class="skip-link" href="#main">Skip to content</a>
+      <header class="site-header">
+        <div class="wrap header-inner nav">
+          <a class="brand" href="/" aria-label="WAIA home"
             ><img
-              class="brand-logo"
-              src="/assets/brand/waia-lockup-dark.svg"
+              src="/assets/brand/waia-lockup-light.svg"
               alt="WAIA"
               width="360"
               height="92"
           /></a>
-          <button
-            class="nav-toggle"
-            type="button"
-            aria-expanded="false"
-            aria-controls="site-navigation"
+          <nav
+            class="nav-links"
+            id="site-navigation"
+            aria-label="Main navigation"
           >
-            Menu
-          </button>
-          <div class="nav-links" id="site-navigation">
-            <a href="/">Product</a><a href="/how-it-works/">How it works</a
-            ><a href="/pricing/">Pricing</a><a href="/insights/">Insights</a>
-          </div>
-          <div class="nav-actions">
-            <a class="nav-sign-in" href="https://app.waia.co.uk/login"
+            <a href="/">Product</a>
+            <a href="/how-it-works/">How it works</a>
+            <a href="/pricing/">Pricing</a>
+            <a href="/insights/">Insights</a>
+            <a class="mobile-sign-in" href="https://app.waia.co.uk/login"
               >Sign in</a
-            ><a
-              class="nav-cta"
+            >
+          </nav>
+          <div class="header-actions">
+            <a class="sign-in" href="https://app.waia.co.uk/login">Sign in</a>
+            <a
+              class="button button-small"
               href="https://tally.so/r/objzGM?product=WAIA&amp;enquiry_type=walkthrough"
               target="_blank"
               rel="noopener noreferrer"
               >See WAIA</a
             >
           </div>
-        </nav>
+          <button
+            class="menu-toggle nav-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="site-navigation"
+          >
+            Menu <span aria-hidden="true">☰</span>
+          </button>
+        </div>
       </header>
-      <main id="top">
-        <section class="hero check-hero">
-          <div class="container check-layout">
-            <div class="eyebrow">Your Workplace AI Visibility Check result</div>
-            <h1 id="result-headline">Your working picture</h1>
-            <p class="lede" id="result-interpretation"></p>
+      <main id="main">
+        <section class="tool-intro result-intro">
+          <div class="tool-wrap">
+            <p class="eyebrow">Your private working result</p>
+            <h1 id="result-headline">Your visibility picture</h1>
+            <p class="tool-lede" id="result-introduction"></p>
+            <p class="tool-small">
+              This exercise describes visibility from your answers. It is not an
+              audit, maturity score, safety or compliance finding.
+            </p>
           </div>
         </section>
-        <section class="waia-light-section">
-          <div class="container check-layout">
-            <div class="check-card">
-              <div id="results-content">
-                <section aria-labelledby="findings-title">
-                  <h2 id="findings-title">Three priority findings</h2>
-                  <ol id="priority-findings" class="result-findings"></ol>
-                </section>
-              </div>
-              <div class="result-details">
-                <section class="result-synthesis">
-                  <h2>What this means</h2>
-                  <p id="result-meaning"></p>
-                </section>
-                <section class="result-start">
-                  <h2>Start here</h2>
-                  <p id="result-start"></p>
-                  <p class="check-small" id="result-then"></p>
-                </section>
-                <div class="result-note" hidden>
-                  <strong>Task you had in mind</strong
-                  ><span id="note-example"></span>
-                </div>
-                <div class="result-note" hidden>
-                  <strong>Where to start</strong><span id="note-focus"></span>
-                </div>
-              </div>
+        <section class="result-surface">
+          <div class="tool-wrap">
+            <div id="result-unavailable" hidden>
+              <h2>Your result is not available in this tab.</h2>
+              <p>Complete the check to create a fresh result.</p>
+              <a
+                class="btn primary"
+                href="/workplace-ai-visibility-check/check/"
+                >Start the check</a
+              >
             </div>
-            <div class="check-bridge">
-              <h2>What to do with what you found</h2>
-              <p class="large-copy">
-                Seeing where AI is used is the first step. WAIA helps teams
-                agree how work should be done and checked, record what happens
-                in real work, and decide how to use any capacity released.
-              </p>
-              <p>Based on your answers, the most relevant areas are:</p>
-              <ul id="result-capabilities" class="result-capabilities"></ul>
-              <div class="check-actions">
-                <button type="button" class="btn secondary" id="print-result">Print or save result</button>
-                <a class="btn primary" href="/go/visibility-check/">See how WAIA develops these capabilities</a>
-              </div>
+            <div id="results-content">
+              <section class="result-block" aria-labelledby="summary-title">
+                <p class="eyebrow">01 / Your answers</p>
+                <h2 id="summary-title">Visibility across ten areas</h2>
+                <ol id="visibility-summary" class="summary-list"></ol>
+              </section>
+              <section class="result-block" aria-labelledby="findings-title">
+                <p class="eyebrow">02 / Where to look</p>
+                <h2 id="findings-title">Priority findings</h2>
+                <p id="no-findings" hidden>
+                  All applicable areas were marked visible. Keep testing what
+                  the evidence shows over time.
+                </p>
+                <ol id="priority-findings" class="finding-list"></ol>
+              </section>
+              <section class="result-block" aria-labelledby="actions-title">
+                <p class="eyebrow">03 / What to do</p>
+                <h2 id="actions-title">Recommended actions</h2>
+                <ol id="recommended-actions" class="action-list"></ol>
+              </section>
+              <section
+                class="result-block"
+                id="capabilities-section"
+                aria-labelledby="capabilities-title"
+              >
+                <p class="eyebrow">Where WAIA can help</p>
+                <h2 id="capabilities-title">Relevant capabilities</h2>
+                <p>
+                  WAIA helps managers connect real work examples, review and
+                  evidence to decisions. These areas relate to the findings
+                  above:
+                </p>
+                <ul id="result-capabilities" class="capability-list"></ul>
+              </section>
+              <section
+                class="result-block"
+                id="notes-section"
+                aria-labelledby="notes-title"
+              >
+                <p class="eyebrow">Your private notes</p>
+                <h2 id="notes-title">What you wanted to remember</h2>
+                <div class="result-note" hidden>
+                  <strong>Workflow you had in mind</strong>
+                  <p id="note-example"></p>
+                </div>
+                <div class="result-note" hidden>
+                  <strong>Next action</strong>
+                  <p id="note-focus"></p>
+                </div>
+              </section>
+              <section class="result-cta" aria-labelledby="discuss-title">
+                <p class="eyebrow">Discuss the findings</p>
+                <h2 id="discuss-title">
+                  See how WAIA could help you investigate the work.
+                </h2>
+                <p>
+                  Bring the findings you choose to share to a conversation about
+                  your organisation. Your answers and notes are not sent with
+                  this link.
+                </p>
+                <div class="tool-actions">
+                  <a class="btn primary" href="/go/visibility-check/"
+                    >Discuss findings with WAIA</a
+                  ><button
+                    type="button"
+                    class="btn secondary"
+                    id="print-result"
+                  >
+                    Print or save result
+                  </button>
+                </div>
+              </section>
             </div>
           </div>
         </section>
       </main>
-      <footer>
-        <div class="footer-grid">
-          <span>&copy; 2026 Nineteen Point Two Limited trading as WAIA.</span
-          ><span>WAIA is a trading name of Nineteen Point Two Limited.</span
-          ><span
-            ><a href="/">Product</a> |
-            <a href="/how-it-works/">How it works</a> |
-            <a href="/insights/">Insights</a> |
-            <a href="/data-privacy/">Data &amp; privacy</a></span
-          ><span
-            ><a
-              href="/privacy/"
-              target="_blank"
-              rel="noopener noreferrer"
+      <footer class="footer">
+        <div class="wrap footer-top">
+          <img
+            src="/assets/brand/waia-lockup-dark.svg"
+            alt="WAIA"
+            width="360"
+            height="92"
+          />
+          <p>Make the next move visible.</p>
+        </div>
+        <div class="wrap footer-links">
+          <div>
+            <a href="/">Product</a><a href="/how-it-works/">How it works</a
+            ><a href="/who-its-for/">Who it's for</a
+            ><a href="/insights/">Insights</a><a href="/pricing/">Pricing</a>
+          </div>
+          <div>
+            <a href="/data-privacy/">Data &amp; privacy</a
+            ><a href="/terms/">Terms</a
+            ><a href="/ai-use-statement/">AI use statement</a
+            ><a href="/privacy/" target="_blank" rel="noopener noreferrer"
               >Privacy</a
-            >
-            |
-            <a
-              href="/cookies/"
-              target="_blank"
-              rel="noopener noreferrer"
+            ><a href="/cookies/" target="_blank" rel="noopener noreferrer"
               >Cookies</a
-            >
-            |
-            <a href="/analytics-preferences/">Analytics preferences</a></span
+            ><a href="/analytics-preferences/">Analytics preferences</a>
+          </div>
+        </div>
+        <div class="wrap footer-bottom">
+          <span>© 2026 Nineteen Point Two Limited trading as WAIA.</span
+          ><span
+            >Market:
+            <a href="https://waia.co.uk/" aria-current="page">UK (current)</a> ·
+            <a href="https://waiausa.com/">USA</a></span
           >
         </div>
       </footer>
