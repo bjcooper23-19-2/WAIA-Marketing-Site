@@ -2,7 +2,9 @@
  * Visibility Check access. Paste this file into a Google Apps Script project.
  * Configure SHEET_ID, WEBHOOK_SECRET, TALLY_FORM_ID and PROXY_SECRET in Script
  * Properties.
- * The script runs as its owner. It creates Gmail drafts; it never sends mail.
+ * The script runs as its owner and sends access emails automatically.
+ * New sends are limited to 25 attempts per rolling 24 hours, and one per
+ * recipient per rolling 24 hours. Uncertain sends require manual review.
  */
 const HEADERS = [
   "Requested at",
@@ -22,6 +24,9 @@ const COL = Object.fromEntries(HEADERS.map((name, i) => [name, i]));
 const ACCESS_PAGE_URL =
   "https://waia.co.uk/workplace-ai-visibility-check/access/";
 const EXPIRY_DAYS = 7;
+const SEND_WINDOW_MS = 24 * 60 * 60 * 1000;
+const MAX_SEND_ATTEMPTS = 25;
+const SEND_ATTEMPT_PREFIX = "Auto-send attempted at: ";
 const TOKEN_PATTERN = /^[0-9a-f]{96}$/;
 
 function authoriseSetup() {
@@ -152,6 +157,16 @@ function value_(record, heading) {
   return record.values[COL[heading]];
 }
 
+function recentSendAttempt_(record, now) {
+  const notes = String(value_(record, "Notes") || "");
+  const match = notes.match(/Auto-send attempted at: ([^\s;]+)/);
+  const attempt = match ? Date.parse(match[1]) : NaN;
+  const sent = Date.parse(value_(record, "Sent at"));
+  return [attempt, sent].some(
+    (time) => Number.isFinite(time) && time > now - SEND_WINDOW_MS,
+  );
+}
+
 function doPost(e) {
   if (e && e.parameter && e.parameter.action === "redeem") {
     return redemptionResponse_(e);
@@ -199,58 +214,53 @@ function doPost(e) {
     ) {
       return plain_("Request expired; submit the form again");
     }
-    if (duplicate && value_(duplicate, "Token status") !== "draft_pending") {
-      return plain_("Already recorded");
-    }
+    // Never automatically send an existing request, including old drafts or
+    // a previous attempt whose delivery outcome is uncertain.
+    if (duplicate) return plain_("Already recorded; inspect ledger if needed");
+    const now = new Date();
     const active = rows.find(
       (row) =>
         value_(row, "Email") === submission.email &&
         ["unused", "draft_pending"].includes(value_(row, "Token status")) &&
-        Date.parse(value_(row, "Expires at")) > Date.now(),
+        Date.parse(value_(row, "Expires at")) > now.getTime(),
     );
-    if (!duplicate && active) return plain_("Active request already exists");
+    if (active) return plain_("Active request already exists");
 
-    let record = duplicate;
-    if (!record) {
-      let token;
-      do {
-        token = token_();
-      } while (rows.some((row) => value_(row, "Token") === token));
-      const now = new Date();
-      const expires = new Date(now.getTime() + EXPIRY_DAYS * 86400000);
-      sheet.appendRow([
-        now.toISOString(),
-        safeCell_(submission.firstName),
-        safeCell_(submission.email),
-        safeCell_(submission.organisation),
-        submission.responseId,
-        token,
-        "draft_pending",
-        "",
-        "",
-        "",
-        expires.toISOString(),
-        "",
-      ]);
-      record = {
-        row: sheet.getLastRow(),
-        values: [
-          now.toISOString(),
-          submission.firstName,
-          submission.email,
-          submission.organisation,
-          submission.responseId,
-          token,
-          "draft_pending",
-          "",
-          "",
-          "",
-          expires.toISOString(),
-          "",
-        ],
-      };
+    const recent = rows.filter((row) => recentSendAttempt_(row, now.getTime()));
+    if (recent.length >= MAX_SEND_ATTEMPTS) {
+      console.warn("Visibility Check: automatic sending limit reached");
+      return plain_("Sending limit reached; inspect Requests sheet");
     }
-    const link = ACCESS_PAGE_URL + "?token=" + value_(record, "Token");
+    if (recent.some((row) => value_(row, "Email") === submission.email)) {
+      return plain_("Recent access email attempt already exists");
+    }
+
+    let token;
+    do {
+      token = token_();
+    } while (rows.some((row) => value_(row, "Token") === token));
+    const expires = new Date(now.getTime() + EXPIRY_DAYS * 86400000);
+    const attemptNote = SEND_ATTEMPT_PREFIX + now.toISOString();
+    // Persist the attempt before calling Gmail. The token is usable even if
+    // Gmail accepts the email but the subsequent ledger update fails.
+    // Keep the existing Draft created at column for historical records.
+    sheet.appendRow([
+      now.toISOString(),
+      safeCell_(submission.firstName),
+      safeCell_(submission.email),
+      safeCell_(submission.organisation),
+      submission.responseId,
+      token,
+      "unused",
+      "",
+      "",
+      "",
+      expires.toISOString(),
+      attemptNote + "; delivery outcome not yet confirmed",
+    ]);
+    const record = { row: sheet.getLastRow() };
+    SpreadsheetApp.flush();
+    const link = ACCESS_PAGE_URL + "?token=" + token;
     const greeting = textField_(submission.firstName, 80);
     const body =
       "Hi " +
@@ -284,19 +294,22 @@ function doPost(e) {
       '<p><a href="https://waia.co.uk/"><strong>waia.co.uk</strong></a><br>' +
       '<a href="https://www.linkedin.com/in/ben-cooper-72564824/">LinkedIn</a></p>' +
       "<p>WAIA is a product of Nineteen Point Two Ltd</p>";
-    GmailApp.createDraft(
+    GmailApp.sendEmail(
       submission.email,
       "Your Workplace AI Visibility Check",
       body,
       { htmlBody },
     );
-    sheet
-      .getRange(record.row, COL["Draft created at"] + 1)
+    sheet.getRange(record.row, COL["Sent at"] + 1)
       .setValue(new Date().toISOString());
-    sheet.getRange(record.row, COL["Token status"] + 1).setValue("unused");
-    return plain_("Recorded; draft created");
+    sheet.getRange(record.row, COL["Notes"] + 1)
+      .setValue(attemptNote + "; accepted by Gmail");
+    SpreadsheetApp.flush();
+    return plain_("Recorded; access email sent");
   } catch (_) {
-    // Do not log contact details or tokens. Tally shows this generic result in its delivery log.
+    // A failed or uncertain send must be checked manually, never replayed
+    // automatically. Do not log contact details or tokens.
+    console.warn("Visibility Check: processing failed; manual review required");
     return plain_(
       "Processing failed; inspect Requests sheet and Apps Script execution log",
     );
