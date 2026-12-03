@@ -1,10 +1,12 @@
 # Visibility Check access: current operating guide
 
-The repository source is [Code.gs](Code.gs). The owner deployed Apps Script version 5 on 3 December 2026 using the existing deployment. Live delivery and redemption verification remain outstanding. GitHub Pages and the dedicated Cloudflare redemption Worker are unchanged.
+The repository source is [Code.gs](Code.gs). The owner deployed Apps Script versions 5 and 6 on 3 December 2026 using the existing deployment. The owner confirmed automatic email delivery and access to the assessment with version 5, and successful delivery from the WAIA address with version 6. Full results and repeat-redemption verification are not separately recorded. GitHub Pages and the dedicated Cloudflare redemption Worker are unchanged.
 
 ## Configuration
 
 Keep the existing Requests tab and all columns, including historical Draft created at. Keep SHEET_ID, TALLY_FORM_ID, WEBHOOK_SECRET and PROXY_SECRET unchanged. The existing Tally webhook URL and Worker secrets remain unchanged. The owner reports enabling reCAPTCHA on the existing Tally form. No separate deployment or new Worker is required.
+
+The Apps Script owner's Gmail account must retain `ben@waia.co.uk` as a verified sending alias. Version 6 sends from and replies to that address with display name `Ben Cooper | WAIA`. An unavailable alias can cause sending to fail; follow the uncertain-send recovery procedure below.
 
 ## Delivery and recovery
 
@@ -16,6 +18,6 @@ Keep the existing Requests tab and all columns, including historical Draft creat
 
 ## Release verification
 
-Use an inbox you control with no outstanding request. Confirm one row, one email and no draft, Sent at populated, seven-day expiry, opening the link without redemption, Continue marking the token redeemed, assessment results and rejection of a second redemption. Review Tally delivery logs for errors (Apps Script may return HTTP 200 with an error message). If the live script needs rollback, select the previous version in Manage deployments, preserving the deployment URL, and restore the manual-review customer wording.
+Use an inbox you control with no outstanding request. Confirm one row, one email from `ben@waia.co.uk` with the same reply-to address and no draft, Sent at populated, seven-day expiry, opening the link without redemption, Continue marking the token redeemed, assessment results and rejection of a second redemption. Review Tally delivery logs for errors (Apps Script may return HTTP 200 with an error message). If the sender configuration needs rollback, select version 5 in Manage deployments, preserving the deployment URL and automatic-delivery wording. Only restore manual-review wording if reverting to a version that creates drafts.
 
 For future Apps Script updates, save the merged source and use Deploy → Manage deployments → Edit → New version → Deploy on the existing deployment. Run the repository regression suite before release. See [the journey documentation](../../docs/visibility-check.md).

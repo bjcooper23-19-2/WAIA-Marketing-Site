@@ -298,7 +298,12 @@ function doPost(e) {
       submission.email,
       "Your Workplace AI Visibility Check",
       body,
-      { htmlBody },
+      {
+        htmlBody,
+        from: "ben@waia.co.uk",
+        name: "Ben Cooper | WAIA",
+        replyTo: "ben@waia.co.uk",
+      },
     );
     sheet.getRange(record.row, COL["Sent at"] + 1)
       .setValue(new Date().toISOString());
