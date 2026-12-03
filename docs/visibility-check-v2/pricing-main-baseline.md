@@ -1,0 +1,5 @@
+# Pricing regression baseline, separate from PR #123
+
+The two Pricing test failures reported during the first Visibility Check v2 review were reproduced against unchanged `main` at `5b9fa49`. Before the reproduction, SHA-256 hashes of both `pricing/index.html` and `scripts/pricing-commercial.test.mjs` in the working tree matched `origin/main`. An isolated `git archive origin/main` containing only those files was tested with `node --test scripts/pricing-commercial.test.mjs`: **0 passed, 2 failed**. The assertions expected the removed phrases “The Order Form records the number of learner licences...” and “Agreed learner licences.” The Visibility Check branch had not changed either file.
+
+PR [#124](https://github.com/bjcooper23-19-2/WAIA-Marketing-Site/pull/124) subsequently updated those tests and was squash-merged to `main` at `a7e38c0`. PR #123 incorporates that commit. Its Pricing page and Pricing tests have no branch-specific changes. The full repository result after incorporation is recorded in [the review evidence](README.md).

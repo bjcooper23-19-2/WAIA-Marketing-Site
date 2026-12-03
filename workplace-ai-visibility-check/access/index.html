@@ -3,8 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="/assets/css/workplace-ai-academy.css" />
-    <link rel="stylesheet" href="/assets/css/visibility-check.css" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="no-referrer" />
     <title>Access the Workplace AI Visibility Check | WAIA</title>
@@ -12,18 +10,6 @@
       name="description"
       content="Confirm your unique access link for the Workplace AI Visibility Check."
     />
-    <meta
-      property="og:title"
-      content="Access the Workplace AI Visibility Check | WAIA"
-    />
-    <meta
-      property="og:description"
-      content="Confirm your unique access link for the Workplace AI Visibility Check."
-    />
-
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="WAIA" />
-    <meta name="twitter:card" content="summary" />
     <link
       rel="icon"
       href="/assets/favicon/waia-favicon.svg"
@@ -34,54 +20,69 @@
       rel="apple-touch-icon"
       href="/assets/favicon/waia-apple-touch-icon.png"
     />
+    <link
+      rel="stylesheet"
+      href="/assets/css/editorial-pages.css?v=20261122-2"
+    />
+    <link
+      rel="stylesheet"
+      href="/assets/css/visibility-tool.css?v=20261203-1"
+    />
   </head>
-  <body class="product-waia visibility-access">
-    <div class="noise"></div>
+  <body class="editorial-page visibility-tool visibility-access">
     <div class="site">
-      <header>
-        <nav class="nav" aria-label="Main navigation">
-          <a class="brand waia-brand" href="/" aria-label="WAIA home"
+      <a class="skip-link" href="#main">Skip to content</a>
+      <header class="site-header">
+        <div class="wrap header-inner nav">
+          <a class="brand" href="/" aria-label="WAIA home"
             ><img
-              class="brand-logo"
-              src="/assets/brand/waia-lockup-dark.svg"
+              src="/assets/brand/waia-lockup-light.svg"
               alt="WAIA"
               width="360"
               height="92"
           /></a>
-          <button
-            class="nav-toggle"
-            type="button"
-            aria-expanded="false"
-            aria-controls="site-navigation"
+          <nav
+            class="nav-links"
+            id="site-navigation"
+            aria-label="Main navigation"
           >
-            Menu
-          </button>
-          <div class="nav-links" id="site-navigation">
-            <a href="/">Product</a><a href="/how-it-works/">How it works</a
-            ><a href="/pricing/">Pricing</a><a href="/insights/">Insights</a>
-          </div>
-          <div class="nav-actions">
-            <a class="nav-sign-in" href="https://app.waia.co.uk/login"
+            <a href="/">Product</a>
+            <a href="/how-it-works/">How it works</a>
+            <a href="/pricing/">Pricing</a>
+            <a href="/insights/">Insights</a>
+            <a class="mobile-sign-in" href="https://app.waia.co.uk/login"
               >Sign in</a
-            ><a
-              class="nav-cta"
+            >
+          </nav>
+          <div class="header-actions">
+            <a class="sign-in" href="https://app.waia.co.uk/login">Sign in</a>
+            <a
+              class="button button-small"
               href="https://tally.so/r/objzGM?product=WAIA&amp;enquiry_type=walkthrough"
               target="_blank"
               rel="noopener noreferrer"
               >See WAIA</a
             >
           </div>
-        </nav>
+          <button
+            class="menu-toggle nav-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="site-navigation"
+          >
+            Menu <span aria-hidden="true">☰</span>
+          </button>
+        </div>
       </header>
-      <main id="top">
-        <section class="hero check-hero access-hero">
-          <div class="container check-layout">
-            <div class="eyebrow">Free working tool · Secure access</div>
+      <main id="main">
+        <section class="tool-intro access-intro">
+          <div class="tool-wrap">
+            <p class="eyebrow">Your private access link</p>
             <h1 id="access-title">Checking your access link.</h1>
-            <p class="lede" id="access-message">
-              We are checking that this link has the expected format.
+            <p class="tool-lede" id="access-message">
+              We're checking that this link has the expected format.
             </p>
-            <div class="hero-actions access-actions">
+            <div class="tool-actions">
               <button
                 class="btn primary"
                 id="access-action"
@@ -99,45 +100,57 @@
               >
             </div>
             <p
-              class="access-status"
               id="access-status"
+              class="tool-status"
               role="status"
               aria-live="polite"
             ></p>
+            <p class="tool-small">
+              If you complete the check, your answers stay in this browser tab.
+              Opening this page doesn't use the link.
+            </p>
             <noscript
-              ><p class="access-status">
-                JavaScript is required to redeem this access link. Enable it and
+              ><p>
+                JavaScript is needed to use this access link. Enable it and
                 reload this page.
               </p></noscript
             >
           </div>
         </section>
       </main>
-      <footer>
-        <div class="footer-grid">
-          <span>&copy; 2026 Nineteen Point Two Limited trading as WAIA.</span
-          ><span>WAIA is a trading name of Nineteen Point Two Limited.</span
-          ><span
-            ><a href="/">Product</a> |
-            <a href="/how-it-works/">How it works</a> |
-            <a href="/insights/">Insights</a> |
-            <a href="/data-privacy/">Data &amp; privacy</a></span
-          ><span
-            ><a
-              href="/privacy/"
-              target="_blank"
-              rel="noopener noreferrer"
+      <footer class="footer">
+        <div class="wrap footer-top">
+          <img
+            src="/assets/brand/waia-lockup-dark.svg"
+            alt="WAIA"
+            width="360"
+            height="92"
+          />
+          <p>Make the next move visible.</p>
+        </div>
+        <div class="wrap footer-links">
+          <div>
+            <a href="/">Product</a><a href="/how-it-works/">How it works</a
+            ><a href="/who-its-for/">Who it's for</a
+            ><a href="/insights/">Insights</a><a href="/pricing/">Pricing</a>
+          </div>
+          <div>
+            <a href="/data-privacy/">Data &amp; privacy</a
+            ><a href="/terms/">Terms</a
+            ><a href="/ai-use-statement/">AI use statement</a
+            ><a href="/privacy/" target="_blank" rel="noopener noreferrer"
               >Privacy</a
-            >
-            |
-            <a
-              href="/cookies/"
-              target="_blank"
-              rel="noopener noreferrer"
+            ><a href="/cookies/" target="_blank" rel="noopener noreferrer"
               >Cookies</a
-            >
-            |
-            <a href="/analytics-preferences/">Analytics preferences</a></span
+            ><a href="/analytics-preferences/">Analytics preferences</a>
+          </div>
+        </div>
+        <div class="wrap footer-bottom">
+          <span>© 2026 Nineteen Point Two Limited trading as WAIA.</span
+          ><span
+            >Market:
+            <a href="https://waia.co.uk/" aria-current="page">UK (current)</a> ·
+            <a href="https://waiausa.com/">USA</a></span
           >
         </div>
       </footer>

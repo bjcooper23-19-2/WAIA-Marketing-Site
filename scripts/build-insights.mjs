@@ -504,7 +504,7 @@ const renderArticle = (article) =>
                 <aside class="insight-tool-cta" aria-labelledby="visibility-check-cta-title">
                   <div class="eyebrow">Free working tool</div>
                   <h2 id="visibility-check-cta-title">Check what managers can actually see.</h2>
-                  <p>The free Workplace AI Visibility Check gives you seven practical questions about current use, affected work, human review and capacity. Allow around 10–15 minutes and take a practical result back into the business.</p>
+                  <p>The free Workplace AI Visibility Check gives you ten practical questions about current use, affected work, review, evidence, capacity and management action. Take a private result back into the business.</p>
                   <a class="btn primary" href="/workplace-ai-visibility-check/">Start the Workplace AI Visibility Check →</a>
                 </aside>`
                   : ""

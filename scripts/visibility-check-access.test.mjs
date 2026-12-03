@@ -298,7 +298,8 @@ test("site pages show request journey and generated Insight CTA points to landin
   );
   assert.match(landing, /Request access/);
   assert.equal((landing.match(/href="https:\/\/tally\.so\/r\/GxPbRz"/g) || []).length, 2);
-  assert.match(start, /email you a unique access link/);
+  assert.match(start, /If your request is eligible, you'll get a unique access link by email/);
+  assert.match(start, /http-equiv="refresh" content="0; url=https:\/\/tally.so\/r\/GxPbRz"/);
   assert.doesNotMatch(landing + start, /Access is not immediate|after review|once your request has been|We review the request/i);
   assert.doesNotMatch(start, /href="\/workplace-ai-visibility-check\/check\/"/);
   assert.match(access, /name="robots" content="noindex, nofollow"/);
@@ -423,7 +424,7 @@ test("transient failure re-enables Continue and allows retry", async () => {
   assert.equal(action.disabled, false);
   assert.equal(
     elements["#access-status"].textContent,
-    "Access could not be confirmed. Please try again.",
+    "We couldn't confirm access. Please try again.",
   );
   await action.listener();
   assert.equal(requests.length, 2);
