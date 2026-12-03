@@ -27,7 +27,11 @@ for (const [index, step] of steps.entries()) {
     const legend = document.createElement("legend");
     legend.textContent = area.question;
     fieldset.append(legend);
-    const choices = area.na ? [...options, "na"] : options;
+    const choices = area.none
+      ? [...options, "none"]
+      : area.na
+        ? [...options, "na"]
+        : options;
     for (const [choiceIndex, value] of choices.entries()) {
       const label = document.createElement("label");
       label.className = "check-option";
@@ -40,10 +44,16 @@ for (const [index, step] of steps.entries()) {
       kind.textContent =
         value === "na"
           ? "Not applicable"
-          : ["Visible", "Partly visible", "Unclear"][choiceIndex];
+          : value === "none"
+            ? "No current use confirmed"
+            : ["Visible", "Partly visible", "Unclear"][choiceIndex];
       const description = document.createElement("span");
       description.textContent =
-        value === "na" ? area.na : area.options[choiceIndex];
+        value === "na"
+          ? area.na
+          : value === "none"
+            ? area.none
+            : area.options[choiceIndex];
       text.append(kind, description);
       label.append(input, text);
       fieldset.append(label);
@@ -80,6 +90,36 @@ for (const [index, step] of steps.entries()) {
 }
 
 const sections = [...form.querySelectorAll(".check-step")];
+const noUseNotice = document.createElement("p");
+noUseNotice.className = "no-use-notice";
+noUseNotice.hidden = true;
+noUseNotice.setAttribute("role", "status");
+noUseNotice.textContent =
+  "The remaining questions concern AI-assisted work. With no current use confirmed in this scope, you can go straight to a result without treating those areas as gaps.";
+sections[0].querySelector('[data-question="tools"]').after(noUseNotice);
+
+function noUseSelected() {
+  return form.querySelector('input[name="tools"]:checked')?.value === "none";
+}
+
+function updateNoUse() {
+  const noUse = noUseSelected();
+  noUseNotice.hidden = !noUse;
+  for (const fieldset of sections[0].querySelectorAll(
+    "fieldset[data-question]",
+  )) {
+    if (fieldset.dataset.question !== "tools") fieldset.hidden = noUse;
+  }
+  if (current === 0) {
+    progress.textContent = noUse
+      ? "Visibility · no current use confirmed"
+      : "Step 1 of " + steps.length + " · " + steps[0].title;
+    progressBar.value = noUse ? steps.length : 1;
+    next.textContent = noUse ? "See my result" : "Next step";
+  }
+  error.hidden = true;
+}
+
 function showStep(index, focus = false) {
   current = index;
   sections.forEach((section, position) => {
@@ -91,11 +131,12 @@ function showStep(index, focus = false) {
   back.hidden = index === 0;
   next.textContent = index === steps.length - 1 ? "See my result" : "Next step";
   error.hidden = true;
+  if (index === 0) updateNoUse();
   if (focus) sections[index].querySelector("h2").focus();
 }
 function validateStep() {
   for (const fieldset of sections[current].querySelectorAll(
-    "fieldset[data-question]",
+    "fieldset[data-question]:not([hidden])",
   )) {
     if (!fieldset.querySelector("input:checked")) {
       error.textContent =
@@ -107,26 +148,32 @@ function validateStep() {
   }
   return true;
 }
+form.addEventListener("change", (event) => {
+  if (event.target.name === "tools") updateNoUse();
+});
 back.addEventListener("click", () => showStep(current - 1, true));
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (!validateStep()) return;
-  if (current < steps.length - 1) {
+  const noUse = current === 0 && noUseSelected();
+  if (!noUse && current < steps.length - 1) {
     showStep(current + 1, true);
     return;
   }
   const data = new FormData(form);
-  const answers = Object.fromEntries(areas.map(({ id }) => [id, data.get(id)]));
+  const answers = Object.fromEntries(
+    areas.map(({ id }) => [id, noUse && id !== "tools" ? "na" : data.get(id)]),
+  );
   buildResult(answers);
   try {
     sessionStorage.setItem(
       "waia:visibility-check",
       JSON.stringify({
         answers,
-        example: String(data.get("example") || "")
+        example: String(noUse ? "" : data.get("example") || "")
           .trim()
           .slice(0, 180),
-        focus: String(data.get("focus") || "")
+        focus: String(noUse ? "" : data.get("focus") || "")
           .trim()
           .slice(0, 180),
       }),

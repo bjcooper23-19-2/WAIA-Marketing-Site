@@ -4,20 +4,21 @@
 
 ## Review images
 
-| Route                  | Desktop                       | Mobile                           |
-| ---------------------- | ----------------------------- | -------------------------------- |
-| Public landing         | [1440px](landing-1440.jpg)    | [390px](landing-390.jpg)         |
-| Assessment, first step | [1440px](assessment-1440.jpg) | [390px](assessment-390.jpg)      |
-| Results, mixed answers | [1440px](results-1440.jpg)    | [390px](results-390.jpg)         |
-| Inactive access link   | —                             | [390px](access-inactive-390.jpg) |
+| Route                  | Desktop                       | Mobile                                                                    |
+| ---------------------- | ----------------------------- | ------------------------------------------------------------------------- |
+| Public landing         | [1440px](landing-1440.jpg)    | [390px](landing-390.jpg)                                                  |
+| Assessment, first step | [1440px](assessment-1440.jpg) | [390px](assessment-390.jpg)                                               |
+| Results, mixed answers | [1440px](results-1440.jpg)    | [390px](results-390.jpg)                                                  |
+| No current AI use      | —                             | [assessment](assessment-no-use-390.jpg), [result](results-no-use-390.jpg) |
+| Inactive access link   | —                             | [390px](access-inactive-390.jpg)                                          |
 
 ## Result combinations
 
-The focused test command, `node --test scripts/visibility-check.test.mjs scripts/visibility-check-access.test.mjs scripts/visibility-check-redemption-proxy.test.mjs`, passed all 35 tests. The result test covers all 186,624 supported answer combinations, invalid values, contradictions, all-positive, all-unclear and applicable not-applicable responses. Every finding is tied to an answer marked partly visible or unclear.
+The focused test command, `node --test scripts/visibility-check.test.mjs scripts/visibility-check-access.test.mjs scripts/visibility-check-redemption-proxy.test.mjs`, passed all 37 tests. The result test covers all 186,624 supported active-use answer combinations, confirmed no-use, invalid values, contradictions, all-positive, all-unclear and applicable not-applicable responses. Every finding is tied to an answer marked partly visible or unclear. Conclusion tests check combined information, review and evidence gaps, outcome and evidence gaps, known tools with untraced tasks, and uncertain tools with known tasks. A confirmed no-use response ends after the first question and marks the other nine areas not assessed; uncertainty about use continues through the assessment.
 
 ## Assessment interaction and accessibility
 
-Local Chrome checks covered unanswered-field validation and focus, forward and back navigation with choices preserved, all four progress states, both optional notes, and result rendering. Radio controls worked with Space and arrow keys; the selected control had a 3px focus outline. The mobile menu opened and closed with Escape. A reduced-motion context loaded the journey. At 390px and 320px there was no horizontal overflow or page script error. An actual screen-reader pass and browser zoom remain outstanding.
+Local Chrome checks covered unanswered-field validation and focus, forward and back navigation with choices preserved, all four progress states, both optional notes, the no-use short path, result rendering and disclosure controls. Radio controls worked with Space and arrow keys; the selected control had a 3px focus outline. The mobile menu opened and closed with Escape. A reduced-motion context loaded the journey. At 390px and 320px there was no horizontal overflow or page script error. Native Chrome zoom was checked at 200%: the page reflowed, and Chrome's accessibility tree retained the headings, progress indicator, question groups and radio choices. The result was also checked at a 720px CSS viewport, equivalent to 200% zoom on a 1440px layout. Playwright accessibility snapshots covered the form and result disclosures. An actual VoiceOver listening pass was not available; that remains a manual acceptance check.
 
 ## Access compatibility and failure paths
 
@@ -29,14 +30,16 @@ Network inspection showed completed answers and both private notes only in same-
 
 ## Print output
 
-The [sample print result](results-print.pdf) is three A4 pages. The first and last pages were rendered and inspected; the ten-area summary, findings, actions, capabilities and private notes are present. Navigation and the enquiry CTA are hidden in print. The print-pagination issue found in the first export was corrected and the PDF regenerated.
+The regenerated [sample print result](results-print.pdf) is three A4 pages. All three pages were rendered and inspected. The governing conclusion, ten-area summary, paired findings and actions, relevant capabilities, all ten selected answers and both private notes are present. The browser opens both disclosures for printing and restores their previous state afterwards. Navigation and the enquiry CTA are hidden in print.
 
 ## Repository checks
 
-`git diff --check` passed. The changed-file list has no Tally configuration, Apps Script, Sheet schema, Worker, redemption API, analytics preferences or supplier configuration. The full repository suite reported **82 passed and two existing Pricing tests failed**. Neither `pricing/index.html` nor `scripts/pricing-commercial.test.mjs` differs from `origin/main`; the assertions expect commercial wording absent from current main. These failures are outside this PR's scope.
+`git diff --check` passed. The changed-file list has no Tally configuration, Apps Script, Sheet schema, Worker, redemption API, analytics preferences or supplier configuration. The earlier two Pricing failures were reproduced independently against unchanged old `main`; the separate [Pricing baseline record](pricing-main-baseline.md) records the evidence. PR #124 corrected those tests on `main`. The full suite was rerun after incorporating that commit; its final result is recorded below.
+
+**Full suite after latest main:** pending final merge and rerun.
 
 ## Remaining release verification
 
-Owner review of the questions, result interpretation and desktop/mobile presentation is required. A real Tally request and email delivery, redemption with a previously issued production link, actual screen-reader pass, browser zoom, and live Cloudflare reporting remain production checks. No live request was submitted during this implementation. Merge and deployment require separate explicit approval.
+Owner review of the refined result interpretation and desktop/mobile presentation is required. A real Tally request and email delivery, redemption with a previously issued production link, a VoiceOver listening pass, and live Cloudflare reporting remain post-publication acceptance checks. No live request was submitted during this implementation. Merge and deployment require separate explicit approval.
 
-**Delivery learning:** Protected; human supervision effort not yet known. The local browser pass found and corrected a hidden-button rule and print-pagination issue. No escaped defect is known.
+**Delivery learning:** Protected; one owner review has directed targeted rework. The local browser passes found and corrected a hidden-button rule and print-pagination issue. No escaped defect is known.

@@ -98,24 +98,24 @@
               >
             </div>
             <div id="results-content">
-              <section class="result-block" aria-labelledby="summary-title">
-                <p class="eyebrow">01 / Your answers</p>
+              <section
+                class="result-block result-summary"
+                aria-labelledby="summary-title"
+              >
+                <p class="eyebrow">01 / In brief</p>
                 <h2 id="summary-title">Visibility across ten areas</h2>
+                <p id="summary-intro">
+                  A quick view of what you can describe today. Open the detailed
+                  answers below for the response wording.
+                </p>
                 <ol id="visibility-summary" class="summary-list"></ol>
               </section>
               <section class="result-block" aria-labelledby="findings-title">
-                <p class="eyebrow">02 / Where to look</p>
-                <h2 id="findings-title">Priority findings</h2>
-                <p id="no-findings" hidden>
-                  All applicable areas were marked visible. Keep testing what
-                  the evidence shows over time.
-                </p>
+                <p class="eyebrow">02 / What to do next</p>
+                <h2 id="findings-title">Priority findings and actions</h2>
+                <p id="no-findings" hidden></p>
                 <ol id="priority-findings" class="finding-list"></ol>
-              </section>
-              <section class="result-block" aria-labelledby="actions-title">
-                <p class="eyebrow">03 / What to do</p>
-                <h2 id="actions-title">Recommended actions</h2>
-                <ol id="recommended-actions" class="action-list"></ol>
+                <ol id="maintenance-actions" class="action-list" hidden></ol>
               </section>
               <section
                 class="result-block"
@@ -124,28 +124,8 @@
               >
                 <p class="eyebrow">Where WAIA can help</p>
                 <h2 id="capabilities-title">Relevant capabilities</h2>
-                <p>
-                  WAIA helps managers connect real work examples, review and
-                  evidence to decisions. These areas relate to the findings
-                  above:
-                </p>
+                <p id="capabilities-intro"></p>
                 <ul id="result-capabilities" class="capability-list"></ul>
-              </section>
-              <section
-                class="result-block"
-                id="notes-section"
-                aria-labelledby="notes-title"
-              >
-                <p class="eyebrow">Your private notes</p>
-                <h2 id="notes-title">What you wanted to remember</h2>
-                <div class="result-note" hidden>
-                  <strong>Workflow you had in mind</strong>
-                  <p id="note-example"></p>
-                </div>
-                <div class="result-note" hidden>
-                  <strong>Next action</strong>
-                  <p id="note-focus"></p>
-                </div>
               </section>
               <section class="result-cta" aria-labelledby="discuss-title">
                 <p class="eyebrow">Discuss the findings</p>
@@ -160,14 +140,36 @@
                 <div class="tool-actions">
                   <a class="btn primary" href="/go/visibility-check/"
                     >Discuss findings with WAIA</a
-                  ><button
-                    type="button"
-                    class="btn secondary"
-                    id="print-result"
                   >
+                  <button type="button" class="btn secondary" id="print-result">
                     Print or save result
                   </button>
                 </div>
+              </section>
+              <section
+                class="result-detail-area"
+                aria-label="Supporting detail"
+              >
+                <details id="answer-details" class="result-details">
+                  <summary>Review all ten answers</summary>
+                  <div class="details-inner">
+                    <p id="details-intro"></p>
+                    <ol id="answer-details-list" class="answer-list"></ol>
+                  </div>
+                </details>
+                <details id="notes-details" class="result-details" hidden>
+                  <summary>Your private notes</summary>
+                  <div class="details-inner">
+                    <div class="result-note" hidden>
+                      <strong>Workflow you had in mind</strong>
+                      <p id="note-example"></p>
+                    </div>
+                    <div class="result-note" hidden>
+                      <strong>Next action</strong>
+                      <p id="note-focus"></p>
+                    </div>
+                  </div>
+                </details>
               </section>
             </div>
           </div>

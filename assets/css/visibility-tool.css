@@ -85,6 +85,13 @@
   padding: 0;
   border: 0;
 }
+.visibility-tool .no-use-notice {
+  margin-top: 26px;
+  padding: 16px 20px;
+  border-left: 3px solid var(--teal);
+  background: #eef6f4;
+  color: var(--ink);
+}
 .visibility-tool .check-question legend {
   max-width: 60ch;
   padding: 0 0 17px;
@@ -187,32 +194,55 @@
 }
 .visibility-tool .summary-list,
 .visibility-tool .finding-list,
-.visibility-tool .action-list {
+.visibility-tool .action-list,
+.visibility-tool .answer-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.visibility-tool .summary-list li,
 .visibility-tool .finding-list li,
-.visibility-tool .action-list li {
+.visibility-tool .action-list li,
+.visibility-tool .answer-list li {
   padding: 19px 0;
   border-top: 1px solid var(--line);
 }
-.visibility-tool .summary-list h3,
-.visibility-tool .finding-list h3 {
+.visibility-tool .result-summary > p:not(.eyebrow) {
+  margin-bottom: 23px;
+  color: var(--body);
+}
+.visibility-tool .summary-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 34px;
+}
+.visibility-tool .summary-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.visibility-tool .summary-list strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.visibility-tool .finding-list h3,
+.visibility-tool .answer-list h3 {
   font-family: "DM Sans", Arial, sans-serif;
   font-size: 17px;
   font-weight: 700;
   line-height: 1.35;
 }
-.visibility-tool .summary-list p,
-.visibility-tool .finding-list p {
+.visibility-tool .finding-list p,
+.visibility-tool .answer-list p {
   margin-top: 8px;
   color: var(--body);
 }
 .visibility-tool .status {
   display: inline-block;
-  margin-top: 7px;
+  flex: none;
   color: var(--teal-dark);
   font-size: 13px;
   font-weight: 700;
@@ -225,6 +255,15 @@
 }
 .visibility-tool .finding-list li {
   padding-block: 26px;
+}
+.visibility-tool .finding-action {
+  color: var(--ink) !important;
+}
+.visibility-tool .finding-action strong {
+  color: var(--teal-dark);
+}
+.visibility-tool #no-findings {
+  margin-bottom: 24px;
 }
 .visibility-tool .action-list {
   counter-reset: action;
@@ -254,6 +293,37 @@
   overflow-wrap: anywhere;
 }
 .visibility-tool .result-note p {
+  margin-top: 7px;
+}
+.visibility-tool .result-detail-area {
+  margin-top: 44px;
+}
+.visibility-tool .result-details {
+  border-top: 1px solid var(--line);
+}
+.visibility-tool .result-details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.visibility-tool .result-details summary {
+  min-height: 64px;
+  padding: 18px 8px;
+  color: var(--teal-dark);
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 700;
+}
+.visibility-tool .result-details summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.visibility-tool .details-inner {
+  padding: 6px 8px 30px;
+}
+.visibility-tool .details-inner > p {
+  margin-bottom: 22px;
+  color: var(--body);
+}
+.visibility-tool .answer-list .status {
   margin-top: 7px;
 }
 .visibility-tool .result-cta {
@@ -296,6 +366,9 @@
   .visibility-tool .check-controls {
     justify-content: space-between;
   }
+  .visibility-tool .summary-list {
+    grid-template-columns: 1fr;
+  }
 }
 @media print {
   .visibility-tool .site-header,
@@ -318,8 +391,20 @@
   .visibility-tool .result-block h2 {
     font-size: 35px;
   }
-  .visibility-tool .summary-list li {
+  .visibility-tool .summary-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .visibility-tool .summary-list li,
+  .visibility-tool .finding-list li,
+  .visibility-tool .answer-list li {
     break-inside: avoid;
     padding: 8px 0;
+  }
+  .visibility-tool .result-detail-area {
+    margin-top: 12px;
+  }
+  .visibility-tool .result-details summary {
+    font-family: "Instrument Serif", Georgia, serif;
+    font-size: 30px;
   }
 }

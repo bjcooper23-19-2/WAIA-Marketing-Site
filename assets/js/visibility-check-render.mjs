@@ -11,62 +11,111 @@ try {
   document.querySelector("#result-unavailable").hidden = false;
 }
 
-function addItem(list, headingText, bodyText) {
-  const item = document.createElement("li");
-  const heading = document.createElement("h3");
-  const body = document.createElement("p");
-  heading.textContent = headingText;
-  body.textContent = bodyText;
-  item.append(heading, body);
-  list.append(item);
+function addStatus(area, destination) {
+  const status = document.createElement("span");
+  status.className = "status status-" + area.status;
+  status.textContent = area.statusLabel;
+  destination.append(status);
 }
 
 if (result) {
   document.querySelector("#result-headline").textContent = result.headline;
   document.querySelector("#result-introduction").textContent =
     result.introduction;
+  document.querySelector("#details-intro").textContent = result.detailsIntro;
+  document.querySelector("#capabilities-intro").textContent =
+    result.capabilityIntro;
+
   const summary = document.querySelector("#visibility-summary");
+  const detailed = document.querySelector("#answer-details-list");
   for (const area of result.summary) {
-    addItem(summary, area.label, area.detail);
-    const badge = document.createElement("span");
-    badge.className = "status status-" + area.status;
-    badge.textContent = area.statusLabel;
-    summary.lastElementChild.querySelector("h3").after(badge);
+    const brief = document.createElement("li");
+    const briefLabel = document.createElement("strong");
+    briefLabel.textContent = area.label;
+    brief.append(briefLabel);
+    addStatus(area, brief);
+    summary.append(brief);
+
+    const item = document.createElement("li");
+    const heading = document.createElement("h3");
+    heading.textContent = area.label;
+    item.append(heading);
+    addStatus(area, item);
+    if (area.detail) {
+      const detail = document.createElement("p");
+      detail.textContent = area.detail;
+      item.append(detail);
+    }
+    detailed.append(item);
   }
+
   const findings = document.querySelector("#priority-findings");
   if (result.priorities.length) {
     for (const finding of result.priorities) {
-      addItem(findings, finding.title, finding.body);
+      const item = document.createElement("li");
+      const heading = document.createElement("h3");
+      heading.textContent = finding.title;
+      const body = document.createElement("p");
+      body.textContent = finding.body;
+      const action = document.createElement("p");
+      action.className = "finding-action";
+      const actionLabel = document.createElement("strong");
+      actionLabel.textContent = "Action: ";
+      action.append(actionLabel, document.createTextNode(finding.action));
+      item.append(heading, body, action);
+      findings.append(item);
     }
   } else {
     document.querySelector("#findings-title").textContent =
-      "No visibility gap identified";
-    document.querySelector("#no-findings").hidden = false;
+      result.noFindingTitle;
+    const explanation = document.querySelector("#no-findings");
+    explanation.textContent = result.noFindingText;
+    explanation.hidden = false;
+    const actions = document.querySelector("#maintenance-actions");
+    for (const action of result.actions) {
+      const item = document.createElement("li");
+      item.textContent = action.text;
+      actions.append(item);
+    }
+    actions.hidden = false;
   }
-  const actions = document.querySelector("#recommended-actions");
-  for (const action of result.actions) {
-    const item = document.createElement("li");
-    item.textContent = action.text;
-    actions.append(item);
-  }
+
   const capabilities = document.querySelector("#result-capabilities");
   for (const capability of result.capabilities) {
     const item = document.createElement("li");
     item.textContent = capability;
     capabilities.append(item);
   }
-  if (!result.capabilities.length) {
+  if (!result.capabilities.length)
     document.querySelector("#capabilities-section").hidden = true;
-  }
+
+  let hasNotes = false;
   for (const key of ["example", "focus"]) {
     if (!stored[key]) continue;
+    hasNotes = true;
     const destination = document.querySelector("#note-" + key);
     destination.textContent = stored[key];
     destination.closest(".result-note").hidden = false;
   }
-  if (!stored.example && !stored.focus)
-    document.querySelector("#notes-section").hidden = true;
+  document.querySelector("#notes-details").hidden = !hasNotes;
 }
+
+const disclosures = [...document.querySelectorAll("#results-content details")];
+let printOpenStates;
+window.addEventListener("beforeprint", () => {
+  if (!printOpenStates)
+    printOpenStates = disclosures.map((detail) => detail.open);
+  disclosures.forEach((detail) => {
+    detail.open = true;
+  });
+});
+window.addEventListener("afterprint", () => {
+  if (!printOpenStates) return;
+  disclosures.forEach((detail, index) => {
+    detail.open = printOpenStates[index];
+  });
+  printOpenStates = null;
+});
 document
   .querySelector("#print-result")
   .addEventListener("click", () => window.print());
