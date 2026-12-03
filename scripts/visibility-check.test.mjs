@@ -32,7 +32,7 @@ test("ten questions cover four steps and each supported answer is specific", () 
     assert.equal(area.finding.length, 2);
     assert.ok(area.action && area.capability);
   }
-  assert.match(areas[0].none, /confirmed no current AI tool use/);
+  assert.match(areas[0].none, /confirmed that no one currently uses AI tools/);
   assert.deepEqual(
     areas.filter(({ na }) => na).map(({ id }) => id),
     ["consistency", "outcomes", "evidence", "capacity"],
@@ -62,9 +62,9 @@ test("all-positive answers produce maintenance actions without invented gaps", (
   const result = buildResult(all("visible"));
   assert.equal(result.summary.length, 10);
   assert.deepEqual(result.priorities, []);
-  assert.match(result.headline, /clear current view/);
-  assert.match(result.actions[0].text, /Review recent work examples/);
-  assert.match(result.actions[1].text, /Test one opportunity/);
+  assert.match(result.headline, /clear view of the areas you assessed/);
+  assert.match(result.actions[0].text, /Review recent examples/);
+  assert.match(result.actions[1].text, /Test one way to improve/);
   assert.equal(Object.hasOwn(result, "score"), false);
 });
 
@@ -81,9 +81,9 @@ test("all-unclear answers show only actual unclear conditions", () => {
 
 test("material gaps cannot be hidden by positive answers or another weak area", () => {
   const conclusions = {
-    information: /what enters the tools needs checking/,
-    review: /human review point is less clear/,
-    evidence: /improvement claims need a firmer basis/,
+    information: /check what people put into the tools/,
+    review: /clearer view of who checks the work/,
+    evidence: /improvement claims need stronger evidence/,
   };
   for (const id of Object.keys(conclusions)) {
     const result = buildResult({ ...all("visible"), [id]: "unclear" });
@@ -99,7 +99,7 @@ test("confirmed absence of use is distinct from uncertainty and creates discover
   );
   const result = buildResult(noUse);
   assert.equal(result.noUse, true);
-  assert.match(result.headline, /No current AI use was confirmed/);
+  assert.match(result.headline, /confirmed no current AI use/);
   assert.deepEqual(result.priorities, []);
   assert.equal(result.summary[0].statusLabel, "No current use confirmed");
   assert.ok(
@@ -110,8 +110,8 @@ test("confirmed absence of use is distinct from uncertainty and creates discover
           statusLabel === "Not assessed" && detail === null,
       ),
   );
-  assert.match(result.actions[0].text, /Check periodically/);
-  assert.match(result.actions[1].text, /If a new use case appears/);
+  assert.match(result.actions[0].text, /Check from time to time/);
+  assert.match(result.actions[1].text, /If AI use starts/);
   assert.doesNotMatch(result.noFindingText, /deficien|risk|failure/i);
   const uncertain = buildResult(all("unclear"));
   assert.notEqual(result.headline, uncertain.headline);
@@ -120,18 +120,21 @@ test("confirmed absence of use is distinct from uncertainty and creates discover
 
 test("governing conclusions use meaningful answer combinations", () => {
   const examples = [
-    [{ tools: "visible", tasks: "unclear" }, /tools are known, but the work/],
+    [
+      { tools: "visible", tasks: "unclear" },
+      /know some AI tools, but not which recurring work/,
+    ],
     [
       { tools: "unclear", tasks: "visible" },
-      /Affected work is described, but the AI tools/,
+      /examples of work AI affects, but not all the tools/,
     ],
     [
       { tools: "visible", tasks: "visible", managers: "unclear" },
-      /managers lack a dependable view/,
+      /managers can't yet describe the work reliably/,
     ],
     [
       { information: "unclear", review: "partial", evidence: "unclear" },
-      /information, review and evidence trail/,
+      /inputs, human review and evidence of improvement/,
     ],
     [
       {
@@ -140,13 +143,13 @@ test("governing conclusions use meaningful answer combinations", () => {
         outcomes: "unclear",
         evidence: "partial",
       },
-      /effect on work is not yet well evidenced/,
+      /can't yet tell how it changes the work/,
     ],
     [
       { outcomes: "visible", evidence: "unclear" },
-      /Work outcomes are described, but improvement claims/,
+      /describe outcomes, but improvement claims/,
     ],
-    [{ capacity: "unclear" }, /net capacity and its use/],
+    [{ capacity: "unclear" }, /how much time it saves overall/],
     [{ action: "partial" }, /follow-up on findings/],
   ];
   for (const [changes, conclusion] of examples) {
@@ -172,7 +175,7 @@ test("not-applicable answers are visible in summary and never penalised", () => 
     4,
   );
   for (const area of result.summary.filter(({ status }) => status === "na")) {
-    assert.match(area.detail, /no |not /i);
+    assert.match(area.detail, /no |not |isn't|aren't/i);
   }
 });
 
@@ -195,7 +198,7 @@ test("contradictory patterns are reported as answered, without inferred weakness
   assert.equal(result.summary.find(({ id }) => id === "evidence").status, "na");
   assert.match(
     result.headline,
-    /Affected work is described, but the AI tools involved are uncertain/,
+    /examples of work AI affects, but not all the tools people use/,
   );
 });
 

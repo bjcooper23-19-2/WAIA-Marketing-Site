@@ -95,7 +95,7 @@ noUseNotice.className = "no-use-notice";
 noUseNotice.hidden = true;
 noUseNotice.setAttribute("role", "status");
 noUseNotice.textContent =
-  "The remaining questions concern AI-assisted work. With no current use confirmed in this scope, you can go straight to a result without treating those areas as gaps.";
+  "The rest of the questions are about AI-assisted work. As you've confirmed no current use here, you can go straight to your result. The unanswered areas won't be treated as gaps.";
 sections[0].querySelector('[data-question="tools"]').after(noUseNotice);
 
 function noUseSelected() {
@@ -180,7 +180,7 @@ form.addEventListener("submit", (event) => {
     );
   } catch {
     error.textContent =
-      "Your browser could not keep this result for the next page. Please allow session storage and try again.";
+      "Your browser couldn't keep this result for the next page. Allow session storage and try again.";
     error.hidden = false;
     error.focus();
     return;

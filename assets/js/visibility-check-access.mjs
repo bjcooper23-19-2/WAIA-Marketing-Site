@@ -13,7 +13,7 @@ const token = new URLSearchParams(location.search).get("token") || "";
 const showInactive = () => {
   title.textContent = "This access link is no longer active.";
   message.textContent =
-    "The link may be invalid, expired or already used. Request a new link if you still need the Workplace AI Visibility Check.";
+    "This link may be invalid, expired or already used. If you'd still like to do the check, request a new link.";
   action.hidden = true;
   requestLink.hidden = false;
   status.textContent = "";
@@ -24,7 +24,7 @@ if (!tokenPattern.test(token)) {
 } else {
   title.textContent = "Your Workplace AI Visibility Check is ready.";
   message.textContent =
-    "Continue when you are ready. This link works once and expires seven days after your request.";
+    "Continue when you're ready. This link works once and expires seven days after you requested it.";
   action.hidden = false;
 }
 
@@ -34,7 +34,8 @@ action.addEventListener("click", async () => {
   action.disabled = true;
   status.textContent = "Opening your check…";
   const slowMessage = setTimeout(() => {
-    status.textContent = "Still confirming access. This is taking a little longer than usual…";
+    status.textContent =
+      "Still confirming access. This is taking a little longer than usual…";
   }, 3000);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -59,7 +60,7 @@ action.addEventListener("click", async () => {
     throw new Error("Unexpected redemption response");
   } catch (_) {
     action.disabled = false;
-    status.textContent = "Access could not be confirmed. Please try again.";
+    status.textContent = "We couldn't confirm access. Please try again.";
   } finally {
     clearTimeout(slowMessage);
     clearTimeout(timeout);

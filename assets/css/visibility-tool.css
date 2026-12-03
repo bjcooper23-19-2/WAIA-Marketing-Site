@@ -13,9 +13,17 @@
   padding-block: clamp(64px, 7vw, 106px) clamp(48px, 5vw, 72px);
   background: linear-gradient(140deg, #fff 38%, #f2f5f3 100%);
 }
+.visibility-tool main > .assessment-intro,
+.visibility-tool main > .result-intro {
+  padding-block: clamp(42px, 5vw, 74px) clamp(34px, 4vw, 52px);
+}
 .visibility-tool .tool-intro h1 {
   max-width: 16ch;
   font-size: clamp(58px, 6vw, 88px);
+}
+.visibility-tool .assessment-intro h1,
+.visibility-tool .result-intro h1 {
+  font-size: clamp(42px, 4.4vw, 64px);
 }
 .visibility-tool .tool-lede {
   max-width: 60ch;
@@ -29,6 +37,14 @@
   margin-top: 20px;
   color: var(--body);
   font-size: 14px;
+}
+.visibility-tool .assessment-intro .tool-lede,
+.visibility-tool .result-intro .tool-lede {
+  margin-top: 18px;
+}
+.visibility-tool .assessment-intro .tool-small,
+.visibility-tool .result-intro .tool-small {
+  margin-top: 16px;
 }
 .visibility-tool .tool-actions,
 .visibility-tool .check-controls {
@@ -45,7 +61,7 @@
 }
 .visibility-tool main > .assessment-surface,
 .visibility-tool main > .result-surface {
-  padding-block: clamp(38px, 5vw, 72px) clamp(80px, 8vw, 120px);
+  padding-block: clamp(28px, 3.5vw, 52px) clamp(56px, 6vw, 88px);
 }
 .visibility-tool .assessment-surface {
   background: #f7f8f5;
@@ -55,7 +71,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding-bottom: 25px;
+  padding-bottom: 18px;
   border-bottom: 1px solid var(--line);
   color: var(--teal-dark);
   font-size: 14px;
@@ -67,21 +83,21 @@
   accent-color: var(--teal);
 }
 .visibility-tool .check-step {
-  padding-top: 46px;
+  padding-top: 30px;
 }
 .visibility-tool .check-step h2,
 .visibility-tool .result-block h2,
 .visibility-tool .result-cta h2 {
-  font-size: clamp(46px, 4.5vw, 65px);
+  font-size: clamp(34px, 3.3vw, 48px);
 }
 .visibility-tool .step-intro {
-  margin-top: 14px;
+  margin-top: 10px;
   color: var(--body);
   font-size: 18px;
 }
 .visibility-tool .check-question {
   min-width: 0;
-  margin: 42px 0 0;
+  margin: 28px 0 0;
   padding: 0;
   border: 0;
 }
@@ -94,8 +110,8 @@
 }
 .visibility-tool .check-question legend {
   max-width: 60ch;
-  padding: 0 0 17px;
-  font-size: 20px;
+  padding: 0 0 12px;
+  font-size: 19px;
   font-weight: 700;
   line-height: 1.4;
 }
@@ -103,9 +119,9 @@
   display: flex;
   align-items: flex-start;
   gap: 16px;
-  min-height: 76px;
-  margin: 9px 0;
-  padding: 16px 18px;
+  min-height: 68px;
+  margin: 8px 0;
+  padding: 13px 16px;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: #fff;
@@ -116,7 +132,7 @@
 }
 .visibility-tool .check-option:has(input:checked) {
   border: 2px solid var(--teal);
-  padding: 15px 17px;
+  padding: 12px 15px;
   background: #eef6f4;
 }
 .visibility-tool .check-option:focus-within {
@@ -171,7 +187,7 @@
 }
 .visibility-tool .check-controls {
   justify-content: flex-end;
-  padding-top: 28px;
+  padding-top: 20px;
   border-top: 1px solid var(--line);
 }
 .visibility-tool .tool-error {
@@ -183,14 +199,14 @@
   font-weight: 700;
 }
 .visibility-tool .result-block {
-  padding-block: 56px;
+  padding-block: 36px;
   border-bottom: 1px solid var(--line);
 }
 .visibility-tool .result-block:first-child {
   padding-top: 0;
 }
 .visibility-tool .result-block h2 {
-  margin-bottom: 23px;
+  margin-bottom: 16px;
 }
 .visibility-tool .summary-list,
 .visibility-tool .finding-list,
@@ -207,7 +223,7 @@
   border-top: 1px solid var(--line);
 }
 .visibility-tool .result-summary > p:not(.eyebrow) {
-  margin-bottom: 23px;
+  margin-bottom: 16px;
   color: var(--body);
 }
 .visibility-tool .summary-list {
@@ -254,7 +270,7 @@
   color: var(--body);
 }
 .visibility-tool .finding-list li {
-  padding-block: 26px;
+  padding-block: 20px;
 }
 .visibility-tool .finding-action {
   color: var(--ink) !important;
@@ -296,7 +312,7 @@
   margin-top: 7px;
 }
 .visibility-tool .result-detail-area {
-  margin-top: 44px;
+  margin-top: 30px;
 }
 .visibility-tool .result-details {
   border-top: 1px solid var(--line);
@@ -327,8 +343,8 @@
   margin-top: 7px;
 }
 .visibility-tool .result-cta {
-  margin-top: 65px;
-  padding: clamp(30px, 5vw, 60px);
+  margin-top: 38px;
+  padding: clamp(24px, 3.5vw, 42px);
   background: var(--navy);
   color: #fff;
 }
@@ -354,7 +370,7 @@
     margin-top: 14px;
   }
   .visibility-tool .check-step {
-    padding-top: 34px;
+    padding-top: 24px;
   }
   .visibility-tool .check-option {
     gap: 12px;

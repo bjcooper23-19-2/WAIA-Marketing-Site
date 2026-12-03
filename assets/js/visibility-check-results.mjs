@@ -1,19 +1,23 @@
 export const steps = [
   {
     title: "Visibility",
-    intro: "Start with what people and managers can describe about real work.",
+    intro:
+      "Start with what people and managers know about the work being done.",
   },
   {
     title: "Working practices",
-    intro: "Consider information, judgement and how similar work is done.",
+    intro:
+      "Look at what goes into AI tools, who checks the work and how people handle similar tasks.",
   },
   {
     title: "Evidence and value",
-    intro: "Look at outcomes, the evidence behind claims and net capacity.",
+    intro:
+      "Look at what changes in the work, what backs up improvement claims and where any time saved goes.",
   },
   {
     title: "Management action",
-    intro: "Finish with who acts on what you find.",
+    intro:
+      "Finish with who acts on what you find and checks whether it helped.",
   },
 ];
 
@@ -27,13 +31,13 @@ export const areas = [
     question: "Which AI tools are people using in day-to-day work?",
     options: [
       "We can name the tools in use, the teams using them and recent work examples.",
-      "We know some tools and examples, but the picture is incomplete across teams.",
-      "We cannot reliably identify which tools people use in their work.",
+      "We know some of the tools and have examples, but we don't have the full picture across teams.",
+      "We can't reliably identify which tools people use in their work.",
     ],
-    none: "We have checked with the people doing the work and confirmed no current AI tool use in this scope.",
+    none: "We've checked with the people doing the work and confirmed that no one currently uses AI tools in this area.",
     finding: [
-      "Some teams or tools may be absent from the current picture.",
-      "A reliable view of current tool use has not been established.",
+      "Some teams or tools may be missing from what you know so far.",
+      "You don't yet have a reliable view of which tools people use.",
     ],
     action:
       "Ask people doing one recurring task which AI tools they use and compare their examples with the current tool list.",
@@ -46,15 +50,15 @@ export const areas = [
     question: "Which recurring tasks and decisions does AI affect?",
     options: [
       "We can point to recurring tasks, the AI contribution and decisions that still need a person.",
-      "We have examples of affected tasks, but have not traced the full work or decision points.",
-      "We cannot yet say which recurring work or decisions AI affects.",
+      "We have examples of tasks affected, but haven't followed the work through to the decisions people make.",
+      "We can't yet say which recurring tasks or decisions AI affects.",
     ],
     finding: [
-      "Examples exist, but the decision points across full recurring tasks are not yet traced.",
-      "AI use cannot yet be connected to specific recurring work and decisions.",
+      "You have examples, but haven't followed those tasks through to the decisions people make.",
+      "You can't yet connect AI use to specific recurring tasks and decisions.",
     ],
     action:
-      "Map one recurring workflow from input to outcome, including where AI contributes and a person decides.",
+      "Follow one recurring task from input to outcome. Note where AI helps and where a person decides.",
     capability: "Evidence from real workflows",
   },
   {
@@ -65,14 +69,14 @@ export const areas = [
     options: [
       "Managers can discuss recent examples, corrections and outcomes with the people doing the work.",
       "Managers hear some examples, but their view depends on informal or uneven reporting.",
-      "Managers have little dependable evidence beyond general impressions.",
+      "Managers have little to go on beyond general impressions.",
     ],
     finding: [
-      "A manager's account may depend on informal reporting rather than repeatable work examples.",
-      "Managers lack recent work evidence on which to base a dependable view.",
+      "Managers may be relying on informal updates rather than examples of recurring work.",
+      "Managers don't have recent work examples to check against their view.",
     ],
     action:
-      "Compare a manager's account of one AI-assisted workflow with recent examples from the people doing it.",
+      "Ask a manager to describe one AI-assisted task, then compare that account with examples from the people doing it.",
     capability: "Evidence for managers",
   },
   {
@@ -80,18 +84,18 @@ export const areas = [
     step: 1,
     label: "Information entered into AI tools",
     question:
-      "What information enters AI tools, and how is appropriate use decided?",
+      "What information do people enter into AI tools, and how do they decide what's appropriate?",
     options: [
-      "We can describe the information used in common tasks and the expectations people apply before entering it.",
-      "We have some guidance or examples, but cannot consistently connect them to actual inputs.",
-      "We cannot tell what information people enter or how they decide whether it is appropriate.",
+      "We can describe what people enter for common tasks and what they check before doing so.",
+      "We have some guidance or examples, but can't consistently connect them to what people actually enter.",
+      "We can't tell what people enter or how they decide whether it's appropriate.",
     ],
     finding: [
-      "Guidance and examples are not yet connected consistently to actual inputs.",
-      "Actual inputs and the basis for deciding what is appropriate remain unknown.",
+      "You have guidance or examples, but they don't consistently reflect what people enter.",
+      "You don't yet know what people enter or how they decide what's appropriate.",
     ],
     action:
-      "Trace the inputs to one real AI-assisted task and agree what information is appropriate for that tool and purpose.",
+      "Look at what people enter for one real task, then agree what's appropriate for that tool and purpose.",
     capability: "Practical guidance tied to work",
   },
   {
@@ -101,15 +105,15 @@ export const areas = [
     question: "Where do people check AI-assisted work and exercise judgement?",
     options: [
       "We can name who reviews important outputs, what they check and who makes the final decision.",
-      "Checking happens, but the reviewer, checks or decision point vary by person or task.",
-      "We cannot identify a dependable review or human decision point.",
+      "People check the work, but who checks it, what they check or who decides varies by task.",
+      "We can't identify a reliable point where someone checks the work or makes the decision.",
     ],
     finding: [
-      "Checks occur, but their ownership or timing is not consistent across tasks.",
-      "The current answers do not locate a dependable human review or decision point.",
+      "People check the work, but who does it or when it happens varies across tasks.",
+      "You can't yet point to a reliable check or human decision point.",
     ],
     action:
-      "For one output used by others, name the reviewer, the checks and the person responsible for the final decision.",
+      "Choose one AI-assisted output other people use. Agree who checks it, what they check and who makes the final decision.",
     capability: "Human review and judgement in workflows",
   },
   {
@@ -118,13 +122,13 @@ export const areas = [
     label: "Approaches to similar tasks",
     question: "How do you compare approaches to similar AI-assisted tasks?",
     options: [
-      "We have compared similar tasks and can explain which differences improve the work.",
-      "We know approaches differ, but have not compared their effect on the work.",
-      "We do not know whether approaches to similar tasks differ.",
+      "We've compared similar tasks and can explain which approaches improve the work.",
+      "We know people take different approaches, but haven't compared their effect on the work.",
+      "We don't know whether people approach similar tasks differently.",
     ],
     finding: [
-      "Different approaches are known, but their effect on the work has not been compared.",
-      "It is not yet known whether similar tasks are handled in different ways.",
+      "You know people take different approaches, but haven't checked whether they change the result.",
+      "You don't yet know whether people handle similar tasks differently.",
     ],
     na: "There are no comparable AI-assisted tasks in our current scope.",
     action:
@@ -139,14 +143,14 @@ export const areas = [
       "Can you tell whether AI improves, worsens or leaves work outcomes unchanged?",
     options: [
       "We can describe recent outcomes, including where work improved, worsened or stayed the same.",
-      "We have outcome examples, but do not have a balanced view across the work affected.",
-      "We cannot yet tell what happens to outcomes when AI is used.",
+      "We have examples of outcomes, but they don't cover all the work AI affects.",
+      "We can't yet tell whether AI makes the work better, worse or leaves it unchanged.",
     ],
     finding: [
-      "Some outcome examples exist, but they do not yet cover the affected work.",
-      "The direction of change to work outcomes has not been established.",
+      "You have some examples, but they don't cover all the work AI affects.",
+      "You don't yet know whether AI is making the work better or worse, or leaving it unchanged.",
     ],
-    na: "AI is not currently used in work whose outcomes we can assess.",
+    na: "AI isn't currently used in work whose outcomes we can assess.",
     action:
       "Compare a recent task outcome with and without AI, including quality, checking and rework.",
     capability: "Evidence of work outcomes",
@@ -155,39 +159,39 @@ export const areas = [
     id: "evidence",
     step: 2,
     label: "Evidence behind improvement claims",
-    question: "What supports claims that AI improves the work?",
+    question: "If you say AI improves the work, what evidence backs that up?",
     options: [
       "Improvement claims are supported by work examples that include outcome, checking and rework.",
-      "We have examples or impressions, but the evidence does not yet cover the full task.",
-      "We cannot substantiate current improvement claims with work evidence.",
+      "We have examples or impressions, but haven't checked the outcome, checking and rework across the full task.",
+      "We can't back up current improvement claims with evidence from the work.",
     ],
     finding: [
-      "The basis for improvement claims is incomplete across the full task.",
-      "Current improvement claims cannot yet be tested against work evidence.",
+      "You have some evidence, but it doesn't cover the full task behind an improvement claim.",
+      "You can't yet test current improvement claims against evidence from the work.",
     ],
-    na: "We are not making an improvement claim about current AI use.",
+    na: "We aren't making an improvement claim about current AI use.",
     action:
-      "Take one improvement claim and record the outcome, checking and rework that support or challenge it.",
+      "Choose one claim that AI improved the work. Write down the outcome, checking and rework that support or challenge it.",
     capability: "Evidence strength and value direction",
   },
   {
     id: "capacity",
     step: 2,
-    label: "Net capacity and its use",
+    label: "Time saved and how it's used",
     question:
-      "After checking and rework, is capacity gained and where does it go?",
+      "After checking and rework, does AI save time, and where does that time go?",
     options: [
-      "We can identify net capacity after checking and rework, and how it is deliberately used.",
-      "We hear time-saved examples, but the net gain or its subsequent use is only partly clear.",
-      "We do not know whether AI releases net capacity or what happens to it.",
+      "We can show how much time AI saves after checking and rework, and what we do with that time.",
+      "We hear examples of time saved, but aren't sure how much remains after checking and rework or how it is used.",
+      "We don't know whether AI saves time after checking and rework, or what happens to that time.",
     ],
     finding: [
-      "Time-saved examples do not yet establish the net gain or its use.",
-      "Net capacity and its destination have not been established.",
+      "Examples of time saved don't yet show what remains after checking and rework, or where it goes.",
+      "You don't yet know how much time AI saves after checking and rework, or where that time goes.",
     ],
-    na: "We have no current capacity-gain claim or expectation to assess.",
+    na: "We aren't claiming or expecting time savings from current AI use.",
     action:
-      "For one recurring task, compare time saved with checking and rework, then decide where any net capacity should go.",
+      "For one recurring task, compare time saved with checking and rework, then decide how to use any time left over.",
     capability: "Indicative capacity evidence",
   },
   {
@@ -195,18 +199,18 @@ export const areas = [
     step: 3,
     label: "Ownership and follow-up",
     question:
-      "Who owns action on opportunities and problems found in AI-assisted work?",
+      "Who acts on opportunities and problems found in AI-assisted work, and checks what happened?",
     options: [
-      "A named owner acts on findings and reviews whether the change helped.",
-      "Some findings lead to action, but ownership or follow-up is inconsistent.",
-      "We cannot identify who acts on findings or checks the result.",
+      "Someone is responsible for acting on findings and checking whether the change helped.",
+      "Some findings lead to action, but it isn't always clear who owns the work or checks the result.",
+      "We can't identify who acts on findings or checks the result.",
     ],
     finding: [
-      "Some findings prompt action, but ownership or review is inconsistent.",
-      "No clear ownership and review process for findings is visible.",
+      "Some findings lead to action, but it isn't always clear who follows through or checks the result.",
+      "You can't yet identify who acts on findings or checks whether the action helped.",
     ],
     action:
-      "Assign one owner to a specific finding, agree the next change and set a date to review its effect.",
+      "Give one person responsibility for a specific finding, agree what to change and set a date to check whether it helped.",
     capability: "Management action on evidence",
   },
 ];
@@ -237,29 +241,29 @@ const isKnown = (answers, id) => ["visible", "partial"].includes(answers[id]);
 function conclusion(answers) {
   if (answers.tools === "none")
     return {
-      headline: "No current AI use was confirmed in the work you checked.",
+      headline: "You confirmed no current AI use in the work you checked.",
       introduction:
-        "That is a finding about this scope, not evidence about every team or future use. Revisit it when the work changes.",
+        "That tells you about the work you checked, not every team or what may happen later. Check again when the work changes.",
     };
   if (answers.tools === "unclear" && answers.tasks === "unclear")
     return {
-      headline: "Where AI enters recurring work is still uncertain.",
+      headline: "You don't yet know where AI enters recurring work.",
       introduction:
-        "Tool use and affected tasks both need a real work example before wider conclusions can be drawn.",
+        "Start with a real task to find out which tools people use and what work they affect.",
     };
   if (answers.tools === "unclear" && isKnown(answers, "tasks"))
     return {
       headline:
-        "Affected work is described, but the AI tools involved are uncertain.",
+        "You have examples of work AI affects, but not all the tools people use.",
       introduction:
-        "Trace the tools used in a recent task before comparing working practices.",
+        "Check which tools people used in a recent task before comparing how they work.",
     };
   if (answers.tasks === "unclear" && isKnown(answers, "tools"))
     return {
       headline:
-        "Some AI tools are known, but the work they affect is not yet mapped.",
+        "You know some AI tools, but not which recurring work they affect.",
       introduction:
-        "A tool list cannot show which recurring tasks and decisions have changed.",
+        "A tool list won't tell you which tasks and decisions have changed.",
     };
   if (
     hasGap(answers, "information") &&
@@ -268,9 +272,9 @@ function conclusion(answers) {
   )
     return {
       headline:
-        "AI use is identified, but its information, review and evidence trail needs checking.",
+        "You know AI is in use, but need to check inputs, human review and evidence of improvement.",
       introduction:
-        "A single workflow can connect what entered the tool, who checked the output and what supports any improvement claim.",
+        "Follow one task to see what went into the tool, who checked the output and what backs up any claim of improvement.",
     };
   if (
     answers.managers === "unclear" &&
@@ -282,116 +286,118 @@ function conclusion(answers) {
   )
     return {
       headline:
-        "AI use and affected work are known, but managers lack a dependable view.",
+        "You have examples of AI use, but managers can't yet describe the work reliably.",
       introduction:
-        "Compare recent work examples with what managers can currently describe.",
+        "Compare recent examples with what managers can currently tell you.",
     };
   if (hasGap(answers, "information") && hasGap(answers, "review"))
     return {
       headline:
-        "AI use is identified, but information inputs and human review need a clearer account.",
+        "You know AI is in use, but need a clearer view of inputs and human review.",
       introduction:
-        "Trace one workflow from input through the human decision point.",
+        "Follow one task from what goes into the tool to the person who makes the decision.",
     };
   if (hasGap(answers, "information") && hasGap(answers, "evidence"))
     return {
       headline:
-        "AI use is identified, but inputs and improvement claims need checking.",
+        "You know AI is in use, but need to check inputs and improvement claims.",
       introduction:
-        "The same work example can test both what went into the tool and what changed in the result.",
+        "One work example can show both what went into the tool and what changed in the result.",
     };
   if (hasGap(answers, "review") && hasGap(answers, "evidence"))
     return {
-      headline: "Human review and evidence of improvement are both incomplete.",
+      headline:
+        "You need a clearer view of human review and the evidence for improvement.",
       introduction:
-        "Check an actual output before treating an improvement claim as dependable.",
+        "Check a real output and the review it received before relying on an improvement claim.",
     };
   if (hasGap(answers, "outcomes") && hasGap(answers, "evidence"))
     return {
       headline:
-        "AI use is identified, but its effect on work is not yet well evidenced.",
+        "You know AI is in use, but can't yet tell how it changes the work.",
       introduction:
-        "Compare an outcome with and without AI, including checking and rework.",
+        "Compare a result with and without AI, including checking and rework.",
     };
   if (answers.outcomes === "visible" && hasGap(answers, "evidence"))
     return {
       headline:
-        "Work outcomes are described, but improvement claims need a firmer basis.",
+        "You can describe outcomes, but improvement claims need stronger evidence.",
       introduction:
-        "A balanced account of outcomes still needs work evidence behind claims of improvement.",
+        "Knowing what happened isn't enough to show that AI caused an improvement.",
     };
   if (hasGap(answers, "information"))
     return {
       headline:
-        "Current AI use is described, but what enters the tools needs checking.",
+        "You have examples of AI use, but need to check what people put into the tools.",
       introduction:
-        "Connect the expectations people apply to inputs from a real task.",
+        "Check the information used in a real task against the guidance people follow.",
     };
   if (hasGap(answers, "review"))
     return {
       headline:
-        "Current AI use is described, but its human review point is less clear.",
+        "You have examples of AI use, but need a clearer view of who checks the work.",
       introduction:
-        "Locate who checks an important output and who makes the decision.",
+        "For one important output, find out who checks it and who makes the decision.",
     };
   if (hasGap(answers, "outcomes"))
     return {
       headline:
-        "AI use is identified, but its effect on work is only partly understood.",
+        "You know AI is in use, but its effect on the work is still unclear.",
       introduction:
-        "Look beyond activity to recent outcomes, including work that stayed the same or worsened.",
+        "Look at recent outcomes, including work that stayed the same or got worse.",
     };
   if (hasGap(answers, "evidence"))
     return {
       headline:
-        "AI use is identified, but improvement claims need stronger work evidence.",
-      introduction:
-        "Test a specific claim against outcome, checking and rework.",
+        "You know AI is in use, but need more evidence for claims that it improves the work.",
+      introduction: "Check one claim against the outcome, checking and rework.",
     };
   if (hasGap(answers, "capacity"))
     return {
       headline:
-        "AI use is identified, but net capacity and its use are less clear.",
+        "You know AI is in use, but not how much time it saves overall or where that time goes.",
       introduction:
-        "Time saved in one step is not yet a dependable picture of capacity after checking and rework.",
+        "Time saved in one step may disappear once you include checking and rework.",
     };
   if (hasGap(answers, "action"))
     return {
       headline:
-        "The work is visible, but follow-up on findings is less settled.",
+        "You can see the work, but follow-up on findings is less clear.",
       introduction:
-        "A named owner and review point can turn a finding into a management decision.",
+        "Give someone responsibility for a finding and agree when to check what changed.",
     };
   if (hasGap(answers, "consistency"))
     return {
       headline:
-        "AI-assisted work is visible, but similar approaches have not been compared.",
+        "You can see AI-assisted work, but haven't compared approaches to similar tasks.",
       introduction:
-        "Compare real examples before deciding which method is worth repeating.",
+        "Compare real examples before deciding which approach to repeat.",
     };
   if (hasGap(answers, "managers"))
     return {
-      headline: "AI-assisted work is known, but management's view is uneven.",
+      headline:
+        "You know AI is being used, but managers have an uneven view of the work.",
       introduction:
-        "Recent examples from the people doing the work can make the account more dependable.",
+        "Use recent examples from the people doing the work to check what managers know.",
     };
   if (hasGap(answers, "tasks"))
     return {
       headline:
-        "AI tools are known, but affected tasks and decisions are only partly traced.",
+        "You know the AI tools, but haven't fully traced the tasks and decisions they affect.",
       introduction:
-        "Follow a recurring task through to the decision it supports.",
+        "Follow a recurring task through to the decision someone makes.",
     };
   if (hasGap(answers, "tools"))
     return {
       headline:
-        "Affected work is described, but the tool picture is incomplete.",
-      introduction: "Check the tools used in those tasks across teams.",
+        "You have examples of work AI affects, but not all the tools people use.",
+      introduction:
+        "Check which tools people use for those tasks across teams.",
     };
   return {
-    headline: "You have a clear current view across the areas you assessed.",
+    headline: "You have a clear view of the areas you assessed today.",
     introduction:
-      "Keep the evidence current and test whether a specific change improves the work.",
+      "Keep checking the evidence and test whether a specific change improves the work.",
   };
 }
 
@@ -442,25 +448,25 @@ export function buildResult(answers) {
       ? [
           {
             id: "reconfirm",
-            text: "Check periodically with team leads and people doing recurring work that no AI use has started in this scope.",
+            text: "Check from time to time with team leads and people doing recurring work whether AI use has started here.",
           },
           {
             id: "record",
-            text: "If a new use case appears, record the tool, task, information entered and human decision point before assessing its effect.",
+            text: "If AI use starts, note the tool, the task, what people enter and where a person decides before assessing its effect.",
           },
         ]
       : [
           {
             id: "maintain",
-            text: "Review recent work examples with the people doing the work so the management view stays current.",
+            text: "Review recent examples with the people doing the work so managers' view stays current.",
           },
           {
             id: "test",
-            text: "Test one opportunity to improve a recurring workflow, including outcome, checking and rework.",
+            text: "Test one way to improve a recurring task, including the outcome, checking and rework.",
           },
           {
             id: "followup",
-            text: "Revisit the evidence and decide whether the change is worth repeating.",
+            text: "Look at the evidence again and decide whether the change is worth repeating.",
           },
         ];
   const capabilityAreas = priorities.length
@@ -489,13 +495,13 @@ export function buildResult(answers) {
       ? "What to check next"
       : "Keep the current view useful",
     noFindingText: noUse
-      ? "The later practice and value questions were not assessed because no current AI use was confirmed in this scope. No operational gap is inferred from them."
-      : "All applicable areas were marked visible. Keep checking what the evidence shows over time.",
+      ? "You didn't answer the later questions because you confirmed no current AI use in this area. Those unanswered areas aren't evidence of a problem."
+      : "You marked every applicable area visible. Keep checking that your view matches the work.",
     capabilityIntro: noUse
-      ? "A baseline can help you revisit the position if AI use starts in this scope."
-      : "These WAIA capabilities relate to the findings and next steps above.",
+      ? "A baseline can help you check what changes if AI use starts here."
+      : "These parts of WAIA relate to the findings and next steps above.",
     detailsIntro: noUse
-      ? "The remaining areas were not assessed because no current AI use was confirmed in this scope."
-      : "These are the responses you selected. They describe your current view of the work.",
+      ? "You didn't assess the remaining areas because you confirmed no current AI use here."
+      : "These are the answers you chose about the work as you see it today.",
   };
 }
