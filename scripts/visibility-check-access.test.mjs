@@ -164,6 +164,9 @@ test("valid Tally request records one row and automatically sends one email", ()
   assert.ok(!sends[0][2].includes("script.google.com"));
   assert.match(sends[0][2], /expires after one use or after seven days\./);
   assert.equal(typeof sends[0][3], "object");
+  assert.equal(sends[0][3].from, "ben@waia.co.uk");
+  assert.equal(sends[0][3].name, "Ben Cooper | WAIA");
+  assert.equal(sends[0][3].replyTo, "ben@waia.co.uk");
   assert.match(sends[0][3].htmlBody, /Open the Workplace AI Visibility Check/);
   assert.ok(
     sends[0][3].htmlBody.includes(`${accessPage}?token=${rows[1][5]}`),
