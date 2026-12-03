@@ -279,6 +279,10 @@ test("public route, private routes, print and enquiry journey remain wired", () 
     (landing.match(/href="https:\/\/tally\.so\/r\/GxPbRz"/g) || []).length,
     2,
   );
+  const landingText = landing.replace(/\s+/g, " ");
+  for (const option of areas[0].options) {
+    assert.ok(landingText.includes(option));
+  }
   for (const state of ["start", "access", "check", "results"]) {
     const page = read(`../workplace-ai-visibility-check/${state}/index.html`);
     assert.match(page, /name="robots" content="noindex, nofollow"/);
