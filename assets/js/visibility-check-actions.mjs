@@ -1,8 +1,8 @@
 import { areas } from "./visibility-check-results.mjs";
 
 const assessmentVersion = "visibility-check-v2-2026-12-03";
-const sharingWordingVersion = "proposed-sharing-v1";
-const contactWordingVersion = "proposed-contact-v1";
+const sharingWordingVersion = "visibility-share-2026-12-04-v1";
+const contactWordingVersion = "visibility-contact-2026-12-04-v1";
 
 export function sharePayload(answers, tabKey) {
   return {
