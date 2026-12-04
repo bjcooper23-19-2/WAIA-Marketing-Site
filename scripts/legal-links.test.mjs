@@ -26,7 +26,8 @@ test("six standalone legal routes have approved publication metadata", () => {
     assert.ok(content.includes(`href="https://waia.co.uk/${route}/"`), `Canonical missing: ${relative}`);
     assert.doesNotMatch(content, /noindex|INTERNAL REVIEW|DRAFT FOR REVIEW|NOT APPROVED FOR PUBLICATION/i, `Unreleased legal content: ${relative}`);
     assert.ok(content.includes("Nineteen Point Two Limited trading as WAIA"), `Provider missing: ${relative}`);
-    assert.ok(content.includes("Version 1.0"), `Version missing: ${relative}`);
+    const version = ["privacy", "cookies"].includes(route) ? "Version 1.1" : "Version 1.0";
+    assert.ok(content.includes(version), `Version missing: ${relative}`);
   }
 });
 
