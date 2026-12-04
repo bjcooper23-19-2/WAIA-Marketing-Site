@@ -21,7 +21,7 @@
     "traces": { "enabled": false },
     "redact_query_string": true
   },
-  "vars": { "VISIBILITY_ACTIONS_ENABLED": "false" },
+  "vars": { "VISIBILITY_ACTIONS_ENABLED": "true" },
   "ratelimits": [
     {
       "name": "WAIA_ACTION_LIMITER",
