@@ -4,6 +4,12 @@
 
 This branch implements the owner's revised decision recorded at the top of the [Stage A investigation](../visibility-check-results-retention-stage-a.md). The ten questions and deterministic interpretation are unchanged. A respondent sees the full private result before either optional action. The two actions work independently and in either order. This branch does **not** activate them in production: the website configuration and Worker variable both default to `false`, the existing live spreadsheet and Apps Script deployment are untouched, and no supplier resource was created. The customer-facing wording in this branch is **proposed**, not approved legal text. Do not merge or publish it until the coordinated Stage B/C release is approved.
 
+## Owner decision record — 4 December 2026
+
+Owner approved the minimum-data collection model, proposed 30-day/12-month active retention, proposed lawful bases for documented assessment, requested-contact-only follow-up, withdrawal via ben@waia.co.uk, and measurement without identifiable completion tracking. Routine retention, deletion and safe anonymised aggregation must run automatically in cloud infrastructure without recurring manual owner intervention, with bounded retries and owner alerts for exceptions. Individual rights requests require proportionate verification and an operator-initiated shared deletion path. Supplier residuals remain to be verified. These decisions are not legal sign-off or release authorisation.
+
+Owner reports the revised Tally disclosure was published on 4 December ahead of the coordinated release. This creates a temporary mismatch with production functionality: restore accurate current wording until release; do not actively distribute the check meanwhile. Draft website notice edits are for coordinated release only. Confirm final notice version/date and consent wording identifiers, document legitimate interests assessments, confirm storage-access legal basis and supplier residual periods, and verify all Stage C controls before publication or enablement. No change to the approved assessment or release switches.
+
 ## Data flow and security
 
 1. The existing Tally request, reCAPTCHA, webhook, branded Gmail access email, seven-day token, single-use check, 25-attempt daily cap and one-recipient daily cap remain. The old Worker redemption URL remains. When the release switches are off, it still follows the original redemption path.
