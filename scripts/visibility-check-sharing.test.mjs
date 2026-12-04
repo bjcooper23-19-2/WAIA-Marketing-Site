@@ -26,7 +26,8 @@ const headers = {
     "Deletion attempts"],
   "Retention Log": ["Run at", "Mode", "Records processed", "Successful removals",
     "Outstanding failures", "Recovery status"],
-  "Aggregate Insights": ["Measure", "Current retained cohort", "Notes"],
+  "Aggregate Insights": ["Measure", "Current retained cohort", "Historical anonymised",
+    "Historical count (internal)", "Notes"],
 };
 const secret = "a".repeat(64);
 const proxySecret = "b".repeat(64);
@@ -36,9 +37,12 @@ const answers = Object.fromEntries(areas.map(({ id }) => [id, "visible"]));
 
 function mockSheet(name, initial = [headers[name]]) {
   const rows = initial.map((row) => [...row]);
+  const ids = { Requests: 101, Results: 102, "Retention Log": 103,
+    "Aggregate Insights": 104, Sheet1: 101 };
   return {
     rows,
     getLastRow: () => rows.length,
+    getSheetId: () => ids[name],
     getMaxRows: () => 1000,
     setName() {},
     setFrozenRows() {},
@@ -68,6 +72,24 @@ function harness({ legacy = false, notificationFails = false, tallyFails = false
   gmailDeleteFails = false } = {}) {
   const tabs = Object.fromEntries(Object.keys(headers).map((name) => [name, mockSheet(name)]));
   const old = mockSheet("Requests", [headers.Requests.slice(0, 12)]);
+  const fileStores = new Map();
+  const metadata = new Map();
+  const makeFile = (id, fileTabs) => ({
+    getId: () => id,
+    getSheets: () => Object.values(fileTabs),
+    getSheetByName: (name) => fileTabs[name] || null,
+    insertSheet: (name) => (fileTabs[name] = mockSheet(name, [[]])),
+    getUrl: () => `https://docs.google.com/spreadsheets/d/${id}/`,
+  });
+  fileStores.set("new-sheet", makeFile("new-sheet", tabs));
+  fileStores.set("old-sheet", makeFile("old-sheet", { Requests: old }));
+  const ownFile = (id, marker, createdTime = new Date().toISOString()) => ({
+    id, mimeType: "application/vnd.google-apps.spreadsheet", trashed: false,
+    shared: false, owners: [{ emailAddress: "ben@waia.co.uk", me: true }],
+    permissions: [{ type: "user", role: "owner", emailAddress: "ben@waia.co.uk" }],
+    appProperties: { waiaVisibilityCheck: marker }, createdTime,
+  });
+  metadata.set("new-sheet", ownFile("new-sheet", "initial"));
   const sends = [];
   const messages = [];
   const tallySubmissions = new Set();
@@ -75,7 +97,9 @@ function harness({ legacy = false, notificationFails = false, tallyFails = false
   const triggers = [];
   const failures = { tally: tallyFails, gmail: gmailDeleteFails,
     notification: notificationFails, lock: false,
-    tallyFormMismatch: false, tallyNoAbsent: false };
+    tallyFormMismatch: false, tallyNoAbsent: false,
+    aggregateBefore: false, aggregateAfter: false, rotationTrash: false,
+    rotationCreateAfter: false };
   let uuid = 0;
   const properties = {
     SHEET_ID: "new-sheet", WEBHOOK_SECRET: secret, TALLY_FORM_ID: "form123",
@@ -85,21 +109,14 @@ function harness({ legacy = false, notificationFails = false, tallyFails = false
   };
   const context = vm.createContext({
     PropertiesService: { getScriptProperties: () => ({
-      getProperties: () => properties, getProperty: (key) => properties[key],
+      getProperties: () => ({ ...properties }), getProperty: (key) => properties[key],
       setProperty: (key, value) => { properties[key] = value; },
+      setProperties: (values) => { Object.assign(properties, values); },
       deleteProperty: (key) => { delete properties[key]; },
     }) },
     SpreadsheetApp: {
       flush() {},
-      openById(id) {
-        assert.ok(["new-sheet", "old-sheet"].includes(id));
-        return {
-          getSheetByName: (name) => id === "old-sheet" ? name === "Requests" ? old : null : tabs[name],
-          getSheets: () => [tabs.Requests],
-          insertSheet: (name) => tabs[name],
-          getUrl: () => "https://docs.google.com/spreadsheets/d/new-sheet/",
-        };
-      },
+      openById(id) { assert.ok(fileStores.has(id)); return fileStores.get(id); },
       create: () => { throw new Error("Setup not called in this harness"); },
     },
     GmailApp: {
@@ -130,7 +147,57 @@ function harness({ legacy = false, notificationFails = false, tallyFails = false
       })),
     },
     UrlFetchApp: { fetch: (url, options) => {
-      const path = new URL(url).pathname.split("/");
+      const parsed = new URL(url);
+      const path = parsed.pathname.split("/");
+      const response = (code, body = {}) => ({ getResponseCode: () => code,
+        getContentText: () => JSON.stringify(body) });
+      if (parsed.hostname === "www.googleapis.com") {
+        if (parsed.pathname === "/drive/v3/files" && options.method === "post") {
+          const id = `rotation-${metadata.size + 1}`;
+          const body = JSON.parse(options.payload);
+          const fileTabs = { Sheet1: mockSheet("Sheet1", [[]]) };
+          fileTabs.Sheet1.setName = (name) => {
+            fileTabs[name] = fileTabs.Sheet1;
+            delete fileTabs.Sheet1;
+          };
+          fileStores.set(id, makeFile(id, fileTabs));
+          metadata.set(id, ownFile(id, body.appProperties.waiaVisibilityCheck));
+          return failures.rotationCreateAfter ? response(500) : response(200, { id });
+        }
+        if (parsed.pathname === "/drive/v3/files" && options.method === "get") {
+          const source = parsed.searchParams.get("q")?.match(/value='([^']+)'/)?.[1];
+          return response(200, { files: [...metadata.values()].filter((item) =>
+            item.appProperties.waiaVisibilityCheck === source && !item.trashed)
+            .map((item) => ({ id: item.id, appProperties: item.appProperties,
+              trashed: item.trashed })) });
+        }
+        const id = path[4];
+        const item = metadata.get(id);
+        if (!item) return response(404);
+        if (options.method === "patch") {
+          if (failures.rotationTrash) return response(500);
+          item.trashed = JSON.parse(options.payload).trashed;
+        }
+        return response(200, item);
+      }
+      if (parsed.hostname === "sheets.googleapis.com") {
+        if (options.method === "get") {
+          const sheetId = path[3];
+          const rows = fileStores.get(sheetId).getSheetByName("Requests").rows.slice(1);
+          return response(200, { values: rows.map((row) => [row[12]]) });
+        }
+        if (failures.aggregateBefore) return response(500);
+        const sheetId = path[3].split(":")[0];
+        const target = fileStores.get(sheetId);
+        const payload = JSON.parse(options.payload);
+        const updates = payload.requests[0].updateCells.rows.map((row) =>
+          row.values[0].userEnteredValue.numberValue);
+        target.getSheetByName("Aggregate Insights").getRange(2, 4, 4, 1)
+          .setValues(updates.map((value) => [value]));
+        target.getSheetByName("Requests").deleteRow(
+          payload.requests[1].deleteDimension.range.startIndex + 1);
+        return failures.aggregateAfter ? response(500) : response(200);
+      }
       const formId = path[2];
       const responseId = path[4];
       tallyCalls.push({ formId, responseId, method: options.method });
@@ -145,6 +212,7 @@ function harness({ legacy = false, notificationFails = false, tallyFails = false
       };
     } },
     ScriptApp: {
+      getOAuthToken: () => "fictional-oauth-token",
       getProjectTriggers: () => triggers,
       newTrigger: (handler) => ({ timeBased: () => ({ everyDays: () => ({
         create: () => triggers.push({ getHandlerFunction: () => handler }),
@@ -191,6 +259,7 @@ function harness({ legacy = false, notificationFails = false, tallyFails = false
   const contact = (key = tabKey, cookie = binding) =>
     invoke("contact", { ...contactPayload(key), cookie_secret: cookie });
   return { tabs, old, sends, messages, tallySubmissions, tallyCalls, failures,
+    fileStores, metadata,
     triggers, properties, context, invoke, tally, submitTally, redeem, share, contact };
 }
 function ready(options) {
@@ -371,41 +440,22 @@ test("an uncertain legacy-sheet update is finished on the same-tab retry", () =>
   assert.equal(h.old.rows[1][6], "redeemed");
 });
 test("replacement setup creates and validates four tabs without switching the live sheet", () => {
-  const properties = { SHEET_ID: "live-sheet" };
-  const tabs = { Sheet1: mockSheet("Requests", [[]]) };
-  tabs.Sheet1.setName = (name) => {
-    tabs[name] = tabs.Sheet1;
-    delete tabs.Sheet1;
-  };
-  let creations = 0;
-  const file = {
-    getId: () => "replacement-sheet",
-    getSheets: () => Object.values(tabs),
-    getSheetByName: (name) => tabs[name] || null,
-    insertSheet: (name) => (tabs[name] = mockSheet(name, [[]])),
-    getUrl: () => "https://docs.google.com/spreadsheets/d/replacement-sheet/",
-  };
-  const context = vm.createContext({
-    PropertiesService: { getScriptProperties: () => ({
-      getProperty: (key) => properties[key],
-      setProperty: (key, value) => { properties[key] = value; },
-    }) },
-    SpreadsheetApp: {
-      create() { creations++; return file; },
-      openById(id) { assert.equal(id, "replacement-sheet"); return file; },
-    },
-    console: { log() {} },
-  });
-  vm.runInContext(source, context);
-  assert.match(context.setupReplacementSpreadsheet(), /replacement-sheet/);
-  assert.match(context.setupReplacementSpreadsheet(), /replacement-sheet/);
-  assert.equal(creations, 1);
-  assert.equal(properties.SHEET_ID, "live-sheet");
+  const h = harness();
+  h.properties.SHEET_ID = "old-sheet";
+  delete h.properties.SETUP_SHEET_ID;
+  assert.match(h.context.setupReplacementSpreadsheet(), /rotation-/);
+  const id = h.properties.SETUP_SHEET_ID;
+  assert.match(h.context.setupReplacementSpreadsheet(), new RegExp(id));
+  assert.equal(h.metadata.size, 2);
+  assert.equal(h.properties.SHEET_ID, "old-sheet");
+  const file = h.fileStores.get(id);
+  const tabs = Object.fromEntries(Object.keys(headers).map((name) =>
+    [name, file.getSheetByName(name)]));
   assert.deepEqual(Object.keys(tabs).sort(), Object.keys(headers).sort());
   for (const [name, expected] of Object.entries(headers))
     assert.deepEqual(tabs[name].rows[0], expected);
   tabs.Results.rows[0][0] = "Wrong header";
-  assert.throws(() => context.setupReplacementSpreadsheet(), /unexpected headers/);
+  assert.throws(() => h.context.setupReplacementSpreadsheet(), /unexpected headers/);
 });
 function ageRequest(h, days = 31) {
   const time = new Date(Date.now() - days * 86400000).toISOString();
@@ -723,6 +773,155 @@ test("aggregates are recomputed from retained unique requests without a completi
   assert.deepEqual(first, [1, 1, 1, 1]);
   assert.deepEqual(h.tabs["Aggregate Insights"].rows.slice(1, 5).map((row) => row[1]), first);
   assert.doesNotMatch(JSON.stringify(h.tabs["Aggregate Insights"].rows), /completion rate|ada@example/i);
+});
+test("expired records become exact-once historical counts without request identifiers", () => {
+  const h = ready();
+  ageRequest(h);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.tabs.Requests.rows.length, 1);
+  assert.deepEqual(h.tabs["Aggregate Insights"].rows.slice(1, 5).map((row) => row[3]),
+    [1, 1, 0, 0]);
+  assert.deepEqual(h.tabs["Aggregate Insights"].rows.slice(1, 5).map((row) => row[2]),
+    Array(4).fill("Suppressed below 10"));
+  h.context.runDailyRetention();
+  assert.deepEqual(h.tabs["Aggregate Insights"].rows.slice(1, 5).map((row) => row[3]),
+    [1, 1, 0, 0]);
+  assert.doesNotMatch(JSON.stringify(h.tabs["Aggregate Insights"].rows),
+    /ada@example|response123|[a-f0-9]{96}/i);
+});
+test("an uncertain atomic response cannot duplicate a historical count", () => {
+  const h = ready();
+  ageRequest(h);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.failures.aggregateAfter = true;
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.tabs.Requests.rows.length, 1);
+  h.failures.aggregateAfter = false;
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.tabs["Aggregate Insights"].rows[1][3], 1);
+});
+test("an atomic failure before the write preserves the request for a bounded retry", () => {
+  const h = ready();
+  ageRequest(h);
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.failures.aggregateBefore = true;
+  assert.equal(h.context.runDailyRetention().recovery, "retry_pending");
+  assert.equal(h.tabs.Requests.rows.length, 2);
+  assert.equal(h.tabs["Aggregate Insights"].rows[1][3], 0);
+  h.failures.aggregateBefore = false;
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.tabs["Aggregate Insights"].rows[1][3], 1);
+});
+test("sharing withdrawal excludes findings from historical aggregation", () => {
+  const h = ready();
+  h.share();
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.properties.RETENTION_REQUEST_ID = h.tabs.Requests.rows[1][12];
+  h.properties.RETENTION_REQUEST_ACTION = "withdraw_share";
+  h.context.processIndividualRequestFromProperties();
+  ageRequest(h);
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.deepEqual(h.tabs["Aggregate Insights"].rows.slice(1, 5).map((row) => row[3]),
+    [1, 1, 0, 0]);
+});
+test("monthly rotation copies retained records and totals, then trashes only its source", () => {
+  const h = ready();
+  h.share();
+  h.contact();
+  ageRequest(h);
+  h.metadata.get("new-sheet").createdTime = new Date(Date.now() - 31 * 86400000).toISOString();
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.properties.ROTATION_ENABLED = "true";
+  h.tabs["Aggregate Insights"].getRange(2, 4, 4, 1).setValues([[12], [9], [4], [3]]);
+  const run = h.context.runDailyRetention();
+  assert.equal(run.failures, 0);
+  const targetId = h.properties.SHEET_ID;
+  assert.notEqual(targetId, "new-sheet");
+  assert.equal(h.properties.SETUP_SHEET_ID, targetId);
+  assert.equal(h.metadata.get("new-sheet").trashed, true);
+  assert.equal(h.metadata.get(targetId).trashed, false);
+  const target = h.fileStores.get(targetId);
+  assert.equal(target.getSheetByName("Requests").rows.length, 2);
+  assert.equal(target.getSheetByName("Results").rows.length, 2);
+  assert.deepEqual(target.getSheetByName("Aggregate Insights").rows.slice(1, 5)
+    .map((row) => row[3]), [12, 9, 4, 3]);
+  assert.equal(h.context.activeVisibilitySpreadsheetUrl(), target.getUrl());
+  assert.equal(target.getSheetByName("Retention Log").rows.length, 2);
+});
+test("failed retirement keeps the new sheet authoritative and retries exact old-file Trash", () => {
+  const h = ready();
+  h.contact();
+  ageRequest(h);
+  h.metadata.get("new-sheet").createdTime = new Date(Date.now() - 31 * 86400000).toISOString();
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.properties.ROTATION_ENABLED = "true";
+  h.failures.rotationTrash = true;
+  assert.equal(h.context.runDailyRetention().recovery, "attention_required");
+  const targetId = h.properties.SHEET_ID;
+  assert.notEqual(targetId, "new-sheet");
+  assert.equal(h.metadata.get("new-sheet").trashed, false);
+  assert.equal(h.properties.ROTATION_SOURCE_ID, "new-sheet");
+  assert.equal(h.context.runDailyRetention().recovery, "attention_required");
+  assert.equal(h.sends.filter((send) =>
+    send[1] === "Visibility Check retention needs attention").length, 1);
+  h.failures.rotationTrash = false;
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.metadata.get("new-sheet").trashed, true);
+  assert.equal(h.properties.ROTATION_SOURCE_ID, "");
+  assert.equal(h.properties.SHEET_ID, targetId);
+});
+test("a lost file-create response is recovered without retaining an orphan", () => {
+  const h = ready();
+  h.metadata.get("new-sheet").createdTime = new Date(Date.now() - 31 * 86400000).toISOString();
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.properties.ROTATION_ENABLED = "true";
+  h.failures.rotationCreateAfter = true;
+  assert.equal(h.context.runDailyRetention().recovery, "attention_required");
+  assert.equal(h.properties.SHEET_ID, "new-sheet");
+  const orphanId = [...h.metadata.keys()].find((id) => id !== "new-sheet");
+  assert.ok(orphanId);
+  h.failures.rotationCreateAfter = false;
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.metadata.get(orphanId).trashed, true);
+  assert.equal(h.properties.ROTATION_SOURCE_ID, "");
+  assert.equal(h.properties.SHEET_ID, "new-sheet");
+});
+test("old unexpired links remain redeemable after a safe spreadsheet rotation", () => {
+  const h = ready({ legacy: true });
+  const priorToken = "e".repeat(96);
+  h.old.rows.push([new Date().toISOString(), "Jo", "jo@example.com", "Other Ltd",
+    "prior-response", priorToken, "unused", "", new Date().toISOString(), "",
+    new Date(Date.now() + 7 * 86400000).toISOString(), ""]);
+  h.metadata.get("new-sheet").createdTime = new Date(Date.now() - 31 * 86400000).toISOString();
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.properties.ROTATION_ENABLED = "true";
+  assert.equal(h.context.runDailyRetention().failures, 0);
+  assert.equal(h.redeem(priorToken, "f".repeat(64)).ok, true);
+  const active = h.fileStores.get(h.properties.SHEET_ID).getSheetByName("Requests");
+  assert.equal(active.rows.length, 3);
+  assert.equal(h.old.rows[1][6], "redeemed");
+});
+test("rotation refuses a spreadsheet with unverified sharing", () => {
+  const h = ready();
+  h.metadata.get("new-sheet").createdTime = new Date(Date.now() - 31 * 86400000).toISOString();
+  h.metadata.get("new-sheet").shared = true;
+  h.properties.RETENTION_DELETION_ENABLED = "true";
+  h.properties.ROTATION_ENABLED = "true";
+  assert.equal(h.context.runDailyRetention().recovery, "attention_required");
+  assert.equal(h.properties.SHEET_ID, "new-sheet");
+  assert.equal(h.metadata.size, 1);
+});
+test("a broken rotation configuration sends one generic fatal alert", () => {
+  const h = ready();
+  h.properties.ROTATION_SOURCE_ID = "new-sheet";
+  h.properties.ROTATION_PENDING_ID = "rotation-2";
+  h.properties.SETUP_SHEET_ID = "old-sheet";
+  assert.throws(() => h.context.runDailyRetention(), /switch needs recovery/);
+  assert.throws(() => h.context.runDailyRetention(), /switch needs recovery/);
+  assert.equal(h.sends.filter((send) =>
+    send[1] === "Visibility Check cleanup could not run").length, 1);
+  assert.doesNotMatch(h.sends.at(-1)[2], /ada@example|response123/);
 });
 test("a concurrent cleanup cannot obtain the script lock or change records", () => {
   const h = ready();

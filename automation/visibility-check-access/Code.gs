@@ -69,7 +69,11 @@ const RETENTION_HEADERS = [
   "Run at", "Mode", "Records processed", "Successful removals",
   "Outstanding failures", "Recovery status",
 ];
-const AGGREGATE_HEADERS = ["Measure", "Current retained cohort", "Notes"];
+const AGGREGATE_HEADERS = ["Measure", "Current retained cohort",
+  "Historical anonymised", "Historical count (internal)", "Notes"];
+const ROTATION_DAYS = 30;
+const MAX_ROTATION_ROWS = 2000;
+const VISIBILITY_FILE_MARKER = "waiaVisibilityCheck";
 const MAX_DELETE_ATTEMPTS = 3;
 const DAY_MS = 86400000;
 const ASSOCIATION_HOURS = 24;
@@ -107,6 +111,14 @@ function config_() {
     throw new Error("WEBHOOK_SECRET is too short");
   if (values.PROXY_SECRET.length < 32)
     throw new Error("PROXY_SECRET is too short");
+  if (values.ROTATION_SOURCE_ID) {
+    const sourceActive = values.SHEET_ID === values.ROTATION_SOURCE_ID &&
+      values.SETUP_SHEET_ID === values.SHEET_ID;
+    const replacementActive = values.SHEET_ID === values.ROTATION_PENDING_ID &&
+      values.SETUP_SHEET_ID === values.SHEET_ID;
+    if (!sourceActive && !replacementActive)
+      throw new Error("Spreadsheet switch needs recovery");
+  }
   return values;
 }
 
@@ -172,10 +184,11 @@ function setupReplacementSpreadsheet() {
   const properties = PropertiesService.getScriptProperties();
   let id = properties.getProperty("SETUP_SHEET_ID");
   if (!id) {
-    const created = SpreadsheetApp.create("WAIA – Workplace AI Visibility Check");
-    id = created.getId();
+    id = createVisibilityFile_("initial");
     properties.setProperty("SETUP_SHEET_ID", id);
-    created.getSheets()[0].setName("Requests");
+    const created = SpreadsheetApp.openById(id);
+    if (!created.getSheetByName("Requests"))
+      created.getSheets()[0].setName("Requests");
   }
   const file = SpreadsheetApp.openById(id);
   for (const [name, headers] of [
@@ -195,8 +208,82 @@ function setupReplacementSpreadsheet() {
   }
   newLedger_(id);
   resultsLedger_(id);
+  assertVisibilityFile_(id, "initial");
   console.log("Replacement spreadsheet ready; verify Restricted sharing and owner before cutover: " + file.getUrl());
   return file.getUrl();
+}
+
+// The file-specific Drive scope is required. No DriveApp or broad Drive scope
+// is used. The reviewed manifest must include drive.file before release.
+function googleApi_(url, method, body) {
+  const response = UrlFetchApp.fetch(url, {
+    method,
+    contentType: "application/json",
+    headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() },
+    payload: body === undefined ? undefined : JSON.stringify(body),
+    muteHttpExceptions: true,
+  });
+  const code = response.getResponseCode();
+  if (code < 200 || code >= 300) throw new Error("Google file operation unverified");
+  if (!response.getContentText()) return {};
+  try { return JSON.parse(response.getContentText()); }
+  catch (_) { throw new Error("Google file response invalid"); }
+}
+
+function driveFileUrl_(id, fields) {
+  if (!/^[A-Za-z0-9_-]{8,100}$/.test(id || ""))
+    throw new Error("Invalid spreadsheet file ID");
+  return "https://www.googleapis.com/drive/v3/files/" + id +
+    (fields ? "?fields=" + encodeURIComponent(fields) : "");
+}
+
+function createVisibilityFile_(source) {
+  if (source !== "initial" && !/^[A-Za-z0-9_-]{8,100}$/.test(source || ""))
+    throw new Error("Invalid rotation source");
+  const created = googleApi_(
+    "https://www.googleapis.com/drive/v3/files?fields=id&ignoreDefaultVisibility=true",
+    "post", {
+      name: "WAIA – Workplace AI Visibility Check",
+      mimeType: "application/vnd.google-apps.spreadsheet",
+      appProperties: { [VISIBILITY_FILE_MARKER]: source },
+    });
+  if (!/^[A-Za-z0-9_-]{8,100}$/.test(created.id || ""))
+    throw new Error("Created spreadsheet ID unverified");
+  return created.id;
+}
+
+function visibilityFile_(id) {
+  return googleApi_(driveFileUrl_(id,
+    "id,mimeType,trashed,shared,owners(emailAddress,me),permissions(type,role,emailAddress),appProperties,createdTime"),
+  "get");
+}
+
+function assertVisibilityFile_(id, source) {
+  const file = visibilityFile_(id);
+  if (file.id !== id || file.mimeType !== "application/vnd.google-apps.spreadsheet" ||
+      file.trashed || file.shared || !file.appProperties?.[VISIBILITY_FILE_MARKER] ||
+      (source && file.appProperties[VISIBILITY_FILE_MARKER] !== source) ||
+      !Array.isArray(file.owners) || file.owners.length !== 1 ||
+      file.owners[0].me !== true || !file.owners[0].emailAddress ||
+      !Array.isArray(file.permissions) || file.permissions.length !== 1 ||
+      file.permissions[0].type !== "user" || file.permissions[0].role !== "owner" ||
+      file.permissions[0].emailAddress !== file.owners[0].emailAddress)
+    throw new Error("Spreadsheet ownership or Restricted sharing unverified");
+  return file;
+}
+
+function trashVisibilityFile_(id, source) {
+  if (visibilityFile_(id).trashed === true) return;
+  assertVisibilityFile_(id, source);
+  googleApi_(driveFileUrl_(id, "id,trashed"), "patch", { trashed: true });
+  if (visibilityFile_(id).trashed !== true)
+    throw new Error("Superseded spreadsheet Trash unverified");
+}
+
+function activeVisibilitySpreadsheetUrl() {
+  const settings = config_();
+  retentionSheets_(settings);
+  return SpreadsheetApp.openById(settings.SHEET_ID).getUrl();
 }
 
 function safeCell_(value) {
@@ -341,6 +428,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(2000)) return plain_("Busy; inspect Tally delivery log");
   try {
+    settings = config_(); // Rotation can switch the active file while waiting for this lock.
     const sheet = settings.SETUP_SHEET_ID === settings.SHEET_ID
       ? newLedger_(settings.SHEET_ID) : ledger_(settings.SHEET_ID);
     const rows = records_(sheet);
@@ -570,10 +658,11 @@ function actionResponse_(e) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(2000)) return json_({ ok: false, retry: true });
   try {
+    const current = config_();
     const action = e.parameter.action;
-    if (action === "redeem_associated") return json_(redeemAssociated_(body, settings));
-    if (action === "share") return json_(shareFindings_(body, settings));
-    if (action === "contact") return json_(requestContact_(body, settings));
+    if (action === "redeem_associated") return json_(redeemAssociated_(body, current));
+    if (action === "share") return json_(shareFindings_(body, current));
+    if (action === "contact") return json_(requestContact_(body, current));
     return json_({ ok: false });
   } catch (_) {
     console.warn("Visibility Check: associated action failed; inspect private sheet");
@@ -870,7 +959,22 @@ function installDailyRetentionTrigger() {
 }
 
 function runDailyRetention() {
-  return runRetention_("scheduled", "", "");
+  const properties = PropertiesService.getScriptProperties();
+  try {
+    const result = runRetention_("scheduled", "", "");
+    properties.deleteProperty("RETENTION_FATAL_ALERT_AT");
+    return result;
+  } catch (error) {
+    if (!properties.getProperty("RETENTION_FATAL_ALERT_AT")) {
+      properties.setProperty("RETENTION_FATAL_ALERT_AT", new Date().toISOString());
+      try {
+        GmailApp.sendEmail("ben@waia.co.uk", "Visibility Check cleanup could not run",
+          "The scheduled Visibility Check cleanup did not finish. Inspect the existing Apps Script Executions and the private sheet before retrying. No respondent details are included.",
+          { from: "ben@waia.co.uk", replyTo: "ben@waia.co.uk", name: "Ben Cooper | WAIA" });
+      } catch (_) { console.warn("Visibility Check: cleanup alert uncertain"); }
+    }
+    throw error;
+  }
 }
 
 /** The owner first verifies the requester in the private Requests sheet, then
@@ -905,12 +1009,12 @@ function reviewRetentionFailureFromProperties() {
     throw new Error("Set valid retention review properties first");
   if (["result", "request"].includes(operation) && outcome !== "retry")
     throw new Error("Sheet row failures can only be retried");
-  const settings = config_();
-  if (settings.RETENTION_DELETION_ENABLED !== "true")
-    throw new Error("Deletion is not enabled");
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(2000)) throw new Error("Retention review busy");
   try {
+    const settings = config_();
+    if (settings.RETENTION_DELETION_ENABLED !== "true")
+      throw new Error("Deletion is not enabled");
     const sheets = retentionSheets_(settings);
     const sheet = operation === "result" ? sheets.results : sheets.requests;
     if (operation === "result") {
@@ -1195,7 +1299,7 @@ function removeResult_(sheets, request, result, run) {
     return false;
   }
   run.removed++;
-  if (request) {
+  if (request && requestValue_(request, "Sharing withdrawn at")) {
     try { requestWrite_(sheets.requests, request, "Shared at", "", true); }
     catch (_) { run.failures++; }
   }
@@ -1221,8 +1325,8 @@ function processRetentionRequest_(sheets, request, settings, run, now) {
   }
   let result = resultRecords_(sheets.results).find((row) =>
     row.values[RESULT_COL["Request ID"]] === id);
-  if (!result && requestValue_(request, "Shared at"))
-    requestWrite_(sheets.requests, request, "Shared at", "", run.enabled);
+  // Keep the sharing event until the request has been counted and removed.
+  // A withdrawal is excluded by Sharing withdrawn at.
   const requestDeadline = retentionDeadline_(request, result);
   if (!Number.isFinite(requestDeadline)) {
     run.failures++;
@@ -1326,9 +1430,20 @@ function processRetentionRequest_(sheets, request, settings, run, now) {
   requestWrite_(sheets.requests, request, "Request deletion attempts", attempts + 1, true);
   SpreadsheetApp.flush();
   try {
-    sheets.requests.deleteRow(request.row);
+    if (!erase)
+      aggregateAndRemoveRequest_(sheets, request);
+    else
+      sheets.requests.deleteRow(request.row);
     run.removed++;
   } catch (_) {
+    // Re-read through the Sheets API: SpreadsheetApp can cache a row removed
+    // by the atomic REST batch, and writing to its old index would corrupt
+    // the next request. If the read fails, leave recovery to the next run.
+    if (!authoritativeRequestExists_(settings.SHEET_ID, id)) {
+      // An uncertain API response can follow an atomic successful removal.
+      run.removed++;
+      return;
+    }
     const next = attempts + 1 >= MAX_DELETE_ATTEMPTS ? "needs_review" : "pending";
     requestWrite_(sheets.requests, request, "Deletion status", next, true);
     run.failures++;
@@ -1352,19 +1467,191 @@ function refreshAggregateInsights_(sheets) {
     !requestValue_(byId.get(row.values[RESULT_COL["Request ID"]]), "Sharing withdrawn at"));
   const resultIds = new Set(results.map((row) => row.values[RESULT_COL["Request ID"]]));
   if (resultIds.size !== results.length) throw new Error("Aggregate source has duplicate results");
-  const next = [
-    ["Access requests", active.length, "Current retained cohort; not a lifetime total"],
-    ["Access redeemed", active.filter((row) => Boolean(value_(row, "Redeemed at"))).length,
-      "Current retained cohort"],
-    ["Findings voluntarily shared", results.length,
-      "Only voluntary sharers; not representative of all respondents"],
-    ["Contact requested", active.filter((row) =>
-      Boolean(requestValue_(row, "Contact requested at")) &&
-      !requestValue_(row, "Contact withdrawn at")).length, "Current active contact requests"],
-  ];
-  const current = sheets.aggregate.getRange(2, 1, 4, 3).getValues();
+  const historical = historicalCounts_(sheets.aggregate);
+  const measures = ["Access requests", "Access redeemed",
+    "Findings voluntarily shared", "Contact requested"];
+  const retained = [active.length,
+    active.filter((row) => Boolean(value_(row, "Redeemed at"))).length,
+    results.length,
+    active.filter((row) => Boolean(requestValue_(row, "Contact requested at")) &&
+      !requestValue_(row, "Contact withdrawn at")).length];
+  const next = measures.map((measure, i) => [measure, retained[i],
+    historical[i] >= 10 ? historical[i] : "Suppressed below 10",
+    historical[i], i === 2 ? "Voluntary sharers only; not representative of all respondents" :
+      "Historical count has no identifiers or date breakdown"]);
+  const current = sheets.aggregate.getRange(2, 1, 4, 5).getValues();
   if (next.some((row, i) => row.some((value, j) => value !== current[i][j])))
-    sheets.aggregate.getRange(2, 1, 4, 3).setValues(next);
+    sheets.aggregate.getRange(2, 1, 4, 5).setValues(next);
+}
+
+function historicalCounts_(sheet) {
+  return sheet.getRange(2, 4, 4, 1).getValues().map((row) => {
+    const value = row[0] === "" ? 0 : Number(row[0]);
+    if (!Number.isSafeInteger(value) || value < 0)
+      throw new Error("Historical aggregate needs review");
+    return value;
+  });
+}
+
+// Sheets applies these two subrequests atomically. An uncertain response is
+// safe to retry: either the request row still exists and no count changed, or
+// the row is gone and the counts were committed. No request ID enters Insights.
+function aggregateAndRemoveRequest_(sheets, request) {
+  const counts = historicalCounts_(sheets.aggregate);
+  const delta = [1, Boolean(value_(request, "Redeemed at")) ? 1 : 0,
+    Boolean(requestValue_(request, "Shared at")) &&
+      !requestValue_(request, "Sharing withdrawn at") ? 1 : 0,
+    Boolean(requestValue_(request, "Contact requested at")) &&
+      !requestValue_(request, "Contact withdrawn at") ? 1 : 0];
+  const next = counts.map((value, i) => value + delta[i]);
+  googleApi_("https://sheets.googleapis.com/v4/spreadsheets/" +
+    encodeURIComponent(config_().SHEET_ID) + ":batchUpdate", "post", {
+      requests: [
+        { updateCells: {
+          range: { sheetId: sheets.aggregate.getSheetId(), startRowIndex: 1,
+            endRowIndex: 5, startColumnIndex: 3, endColumnIndex: 4 },
+          rows: next.map((value) => ({ values: [
+            { userEnteredValue: { numberValue: value } },
+          ] })),
+          fields: "userEnteredValue",
+        } },
+        { deleteDimension: { range: { sheetId: sheets.requests.getSheetId(),
+          dimension: "ROWS", startIndex: request.row - 1, endIndex: request.row } } },
+      ],
+    });
+  SpreadsheetApp.flush();
+  if (newRecords_(sheets.requests).some((row) =>
+      requestValue_(row, "Request ID") === requestValue_(request, "Request ID")) ||
+      historicalCounts_(sheets.aggregate).some((value, i) => value !== next[i]))
+    throw new Error("Historical aggregation unverified");
+}
+
+function authoritativeRequestExists_(sheetId, requestId) {
+  const result = googleApi_("https://sheets.googleapis.com/v4/spreadsheets/" +
+    encodeURIComponent(sheetId) + "/values/" +
+    encodeURIComponent("Requests!M2:M2002") + "?valueRenderOption=UNFORMATTED_VALUE", "get");
+  if (!Array.isArray(result.values) && result.values !== undefined)
+    throw new Error("Request reconciliation response invalid");
+  return (result.values || []).some((row) => row[0] === requestId);
+}
+
+function rotationCandidates_(sourceId) {
+  if (!/^[A-Za-z0-9_-]{8,100}$/.test(sourceId || ""))
+    throw new Error("Invalid rotation source");
+  const query = "appProperties has { key='" + VISIBILITY_FILE_MARKER +
+    "' and value='" + sourceId + "' } and trashed=false";
+  const result = googleApi_("https://www.googleapis.com/drive/v3/files?q=" +
+    encodeURIComponent(query) + "&fields=" +
+    encodeURIComponent("nextPageToken,files(id,appProperties,trashed)") +
+    "&pageSize=100", "get");
+  if (result.nextPageToken || !Array.isArray(result.files) || result.files.length > 1)
+    throw new Error("Rotation candidate list needs review");
+  return result.files;
+}
+
+function clearRotationState_(properties) {
+  properties.setProperties({ ROTATION_SOURCE_ID: "", ROTATION_SOURCE_MARKER: "",
+    ROTATION_PENDING_ID: "", ROTATION_PHASE: "" }, false);
+}
+
+function recoverRotation_(settings) {
+  const properties = PropertiesService.getScriptProperties();
+  const source = settings.ROTATION_SOURCE_ID;
+  if (!source) return false;
+  const pending = settings.ROTATION_PENDING_ID;
+  if (settings.SHEET_ID === source) {
+    // A preparation failed before cutover. Trash only the marked candidate;
+    // the source remains authoritative and can accept all customer writes.
+    const candidates = pending ? [{ id: pending }] : rotationCandidates_(source);
+    for (const candidate of candidates) trashVisibilityFile_(candidate.id, source);
+    clearRotationState_(properties);
+    return true;
+  }
+  if (!pending || settings.SHEET_ID !== pending || settings.SETUP_SHEET_ID !== pending)
+    throw new Error("Spreadsheet switch needs review");
+  assertVisibilityFile_(pending, source);
+  trashVisibilityFile_(source, settings.ROTATION_SOURCE_MARKER);
+  clearRotationState_(properties);
+  return true;
+}
+
+function copyVisibilityRows_(source, target, name, headers) {
+  const input = source[name];
+  const output = target[name];
+  const rowCount = input.getLastRow() - 1;
+  if (rowCount > MAX_ROTATION_ROWS) throw new Error("Rotation row limit exceeded");
+  if (rowCount > 0) {
+    const values = input.getRange(2, 1, rowCount, headers.length).getValues();
+    output.getRange(2, 1, rowCount, headers.length).setValues(values);
+    SpreadsheetApp.flush();
+    if (JSON.stringify(output.getRange(2, 1, rowCount, headers.length).getValues()) !==
+        JSON.stringify(values)) throw new Error("Rotation copy unverified");
+  }
+  if (output.getLastRow() !== input.getLastRow())
+    throw new Error("Rotation row count mismatch");
+}
+
+function prepareRotationFile_(id, source) {
+  const file = SpreadsheetApp.openById(id);
+  if (!file.getSheetByName("Requests")) file.getSheets()[0].setName("Requests");
+  for (const [name, headers] of [
+    ["Requests", REQUEST_HEADERS], ["Results", RESULT_HEADERS],
+    ["Retention Log", RETENTION_HEADERS], ["Aggregate Insights", AGGREGATE_HEADERS],
+  ]) {
+    const sheet = file.getSheetByName(name) || file.insertSheet(name);
+    if (sheet.getLastRow() > 1) throw new Error("Rotation target is not clean");
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, sheet.getMaxRows(), headers.length).setNumberFormat("@");
+    sheet.setFrozenRows(1);
+  }
+  assertVisibilityFile_(id, source);
+  return retentionSheets_({ SHEET_ID: id, SETUP_SHEET_ID: id });
+}
+
+// The only automatic file lifecycle. It runs under the same script lock as
+// webhook, redemption, sharing, contact and cleanup. A failed switch leaves
+// its source authoritative or its pending old file available for recovery.
+function rotateVisibilityFile_(settings, sheets, run, now) {
+  if (!run.enabled || settings.ROTATION_ENABLED !== "true") return;
+  if (settings.ROTATION_SOURCE_ID) {
+    recoverRotation_(settings);
+    return;
+  }
+  if (run.failures || run.pendingReview) return;
+  const sourceId = settings.SHEET_ID;
+  const source = assertVisibilityFile_(sourceId);
+  const created = Date.parse(source.createdTime);
+  if (!Number.isFinite(created)) throw new Error("Spreadsheet creation date unverified");
+  if (created + ROTATION_DAYS * DAY_MS > now.getTime()) return;
+  const requestRows = newRecords_(sheets.requests);
+  const resultRows = resultRecords_(sheets.results);
+  if (requestRows.length > MAX_ROTATION_ROWS || resultRows.length > MAX_ROTATION_ROWS)
+    throw new Error("Rotation row limit exceeded");
+  const requestIds = new Set(requestRows.map((row) => requestValue_(row, "Request ID")));
+  if (requestIds.size !== requestRows.length || requestIds.has("") ||
+      resultRows.some((row) => !requestIds.has(row.values[RESULT_COL["Request ID"]])))
+    throw new Error("Rotation source reconciliation failed");
+  const properties = PropertiesService.getScriptProperties();
+  properties.setProperties({ ROTATION_SOURCE_ID: sourceId,
+    ROTATION_SOURCE_MARKER: source.appProperties[VISIBILITY_FILE_MARKER],
+    ROTATION_PENDING_ID: "", ROTATION_PHASE: "preparing" }, false);
+  const targetId = createVisibilityFile_(sourceId);
+  properties.setProperty("ROTATION_PENDING_ID", targetId);
+  const target = prepareRotationFile_(targetId, sourceId);
+  copyVisibilityRows_(sheets, target, "requests", REQUEST_HEADERS);
+  copyVisibilityRows_(sheets, target, "results", RESULT_HEADERS);
+  const aggregate = sheets.aggregate.getRange(2, 1, 4, AGGREGATE_HEADERS.length).getValues();
+  target.aggregate.getRange(2, 1, 4, AGGREGATE_HEADERS.length).setValues(aggregate);
+  SpreadsheetApp.flush();
+  if (JSON.stringify(target.aggregate.getRange(2, 1, 4, AGGREGATE_HEADERS.length).getValues()) !==
+      JSON.stringify(aggregate)) throw new Error("Rotation aggregates unverified");
+  assertVisibilityFile_(targetId, sourceId);
+  properties.setProperties({ SHEET_ID: targetId, SETUP_SHEET_ID: targetId,
+    ROTATION_PHASE: "switched" }, false);
+  retentionSheets_(config_());
+  trashVisibilityFile_(sourceId, source.appProperties[VISIBILITY_FILE_MARKER]);
+  clearRotationState_(properties);
+  run.rotated = true;
 }
 
 function sendRetentionAttention_(sheets, run, now) {
@@ -1389,14 +1676,14 @@ function sendRetentionAttention_(sheets, run, now) {
 }
 
 function runRetention_(source, requestId, action) {
-  const settings = config_();
-  const sheets = retentionSheets_(settings);
-  const enabled = settings.RETENTION_DELETION_ENABLED === "true";
-  if (enabled && !settings.TALLY_API_KEY)
-    throw new Error("TALLY_API_KEY required before enabling deletion");
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(2000)) throw new Error("Retention busy; retry later");
   try {
+    const settings = config_();
+    const sheets = retentionSheets_(settings);
+    const enabled = settings.RETENTION_DELETION_ENABLED === "true";
+    if (enabled && !settings.TALLY_API_KEY)
+      throw new Error("TALLY_API_KEY required before enabling deletion");
     const now = new Date();
     const run = { mode: enabled ? "enabled" : "dry_run", enabled,
       processed: 0, removed: 0, wouldRemove: 0, failures: 0, attention: 0,
@@ -1456,11 +1743,32 @@ function runRetention_(source, requestId, action) {
         }
       }
     }
+    if (source === "scheduled" && enabled) {
+      try { rotateVisibilityFile_(settings, sheets, run, now); }
+      catch (_) {
+        run.failures++;
+        run.attention++;
+        run.pendingReview = true;
+        run.globalAttention = true;
+      }
+    }
     if (enabled && !run.globalAttention)
       PropertiesService.getScriptProperties().deleteProperty("RETENTION_GLOBAL_ALERT_AT");
-    sheets.log.appendRow([now.toISOString(), run.mode, run.processed, run.removed,
+    let activeSheets = sheets;
+    try {
+      const current = config_();
+      if (current.SHEET_ID !== settings.SHEET_ID)
+        activeSheets = retentionSheets_(current);
+    } catch (_) {
+      run.failures++;
+      run.attention++;
+      run.pendingReview = true;
+      run.globalAttention = true;
+    }
+    activeSheets.log.appendRow([now.toISOString(), run.rotated ? "rotation" : run.mode,
+      run.processed, run.removed,
       run.failures, run.pendingReview ? "attention_required" : run.failures ? "retry_pending" : "clear"]);
-    sendRetentionAttention_(sheets, run, now);
+    sendRetentionAttention_(activeSheets, run, now);
     console.log("Visibility Check retention " + run.mode + ": " +
       run.processed + " records, " + run.removed + " removals, " +
       run.failures + " unresolved operations");

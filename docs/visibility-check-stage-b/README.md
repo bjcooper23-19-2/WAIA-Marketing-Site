@@ -10,6 +10,8 @@ Owner approved the minimum-data collection model, proposed 30-day/12-month activ
 
 Owner reports the revised Tally disclosure was published on 4 December ahead of the coordinated release. This creates a temporary mismatch with production functionality: restore accurate current wording until release; do not actively distribute the check meanwhile. Draft website notice edits are for coordinated release only. Confirm final notice version/date and consent wording identifiers, document legitimate interests assessments, confirm storage-access legal basis and supplier residual periods, and verify all Stage C controls before publication or enablement. No change to the approved assessment or release switches.
 
+**Combined branch reconciliation:** Stage C draft PR #126 now contains this 4 December record and privacy drafts as well as its original retention implementation. The [Stage C operating record](../visibility-check-stage-c/README.md) is the current source for historical Sheets rotation, anonymous historical counts, proposed final wording and release gates. The earlier Stage C gap statements below record the acceptance brief at the time; they do not imply those functions need rebuilding. Neither PR is approved to merge or deploy.
+
 ## Data flow and security
 
 1. The existing Tally request, reCAPTCHA, webhook, branded Gmail access email, seven-day token, single-use check, 25-attempt daily cap and one-recipient daily cap remain. The old Worker redemption URL remains. When the release switches are off, it still follows the original redemption path.

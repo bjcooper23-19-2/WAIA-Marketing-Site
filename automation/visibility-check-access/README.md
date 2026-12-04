@@ -1,6 +1,6 @@
 # Visibility Check access: current operating guide
 
-The stacked [Stage C retention draft](../../docs/visibility-check-stage-c/README.md) adds dry-run cleanup, individual rights processing and supplier recovery to the Stage B source. Its release and owner procedures are documented there. None of those functions or supplier credentials is active in production.
+The stacked [Stage C retention draft](../../docs/visibility-check-stage-c/README.md) adds dry-run cleanup, individual rights processing, supplier recovery, exact-once anonymous historical counts and separately gated 30-day spreadsheet rotation. Its release and owner procedures are documented there. The reviewed [complete Apps Script manifest](appsscript.json) includes file-specific Drive access for those Google API calls. None of these functions, supplier credentials or rotation permissions is active in production.
 
 The source file on the [Stage B draft branch](../../docs/visibility-check-stage-b/README.md) also contains an inactive replacement-sheet setup and optional sharing/contact handlers. This guide describes the **current deployed version 6** until a separately approved coordinated release. Do not paste or deploy the draft source, run its setup function, or change `SHEET_ID` as part of Stage B review.
 
