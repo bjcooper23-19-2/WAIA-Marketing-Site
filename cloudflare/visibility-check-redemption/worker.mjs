@@ -85,12 +85,12 @@ function validBody(action, body) {
   );
   if (action === "contact") return exactKeys(body, ["tab_key", "contact_wording_version"]) &&
     secretPattern.test(body.tab_key) &&
-    body.contact_wording_version === "proposed-contact-v1";
+    body.contact_wording_version === "visibility-contact-2026-12-04-v1";
   if (action !== "share" || !exactKeys(body,
       ["tab_key", "assessment_version", "sharing_wording_version", "answers"]) ||
       !secretPattern.test(body.tab_key) ||
       body.assessment_version !== "visibility-check-v2-2026-12-03" ||
-      body.sharing_wording_version !== "proposed-sharing-v1" ||
+      body.sharing_wording_version !== "visibility-share-2026-12-04-v1" ||
       !body.answers || typeof body.answers !== "object" || Array.isArray(body.answers)) return false;
   const ids = ["tools", "tasks", "managers", "information", "review", "consistency",
     "outcomes", "evidence", "capacity", "action"];

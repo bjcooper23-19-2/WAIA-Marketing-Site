@@ -61,9 +61,9 @@ const RETENTION_HEADERS = [
 const AGGREGATE_HEADERS = ["Measure", "Current retained cohort", "Notes"];
 const ASSOCIATION_HOURS = 24;
 const ASSESSMENT_VERSION = "visibility-check-v2-2026-12-03";
-const PRIVACY_NOTICE_VERSION = "proposed-visibility-sharing-v1";
-const SHARING_WORDING_VERSION = "proposed-sharing-v1";
-const CONTACT_WORDING_VERSION = "proposed-contact-v1";
+const PRIVACY_NOTICE_VERSION = "visibility-privacy-v1.1-2026-12-04";
+const SHARING_WORDING_VERSION = "visibility-share-2026-12-04-v1";
+const CONTACT_WORDING_VERSION = "visibility-contact-2026-12-04-v1";
 const ACCESS_PAGE_URL =
   "https://waia.co.uk/workplace-ai-visibility-check/access/";
 const EXPIRY_DAYS = 7;
