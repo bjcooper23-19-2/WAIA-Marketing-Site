@@ -9,6 +9,25 @@ const action = document.querySelector("#access-action");
 const status = document.querySelector("#access-status");
 const requestLink = document.querySelector("#access-request-link");
 const token = new URLSearchParams(location.search).get("token") || "";
+const associationStorageKey = "waia:visibility-association";
+const actionsReleased = globalThis.WAIA_VISIBILITY_ACTIONS_ENABLED === true;
+let tabKey = null;
+if (actionsReleased && tokenPattern.test(token)) {
+  try {
+    const fingerprint = token.slice(-16);
+    const previous = JSON.parse(sessionStorage.getItem(associationStorageKey) || "null");
+    if (previous?.fingerprint === fingerprint && /^[0-9a-f]{64}$/.test(previous.tabKey)) {
+      tabKey = previous.tabKey;
+    } else {
+      tabKey = [...crypto.getRandomValues(new Uint8Array(32))]
+        .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      sessionStorage.setItem(associationStorageKey, JSON.stringify({ fingerprint, tabKey }));
+    }
+  } catch {
+    // Access and the private result remain available without browser storage.
+    tabKey = null;
+  }
+}
 
 const showInactive = () => {
   title.textContent = "This access link is no longer active.";
@@ -42,8 +61,11 @@ action.addEventListener("click", async () => {
   try {
     const response = await fetch(redemptionPath, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token }),
+      headers: {
+        "Content-Type": "application/json",
+        ...(tabKey ? { "X-WAIA-Visibility-Action": "1" } : {}),
+      },
+      body: JSON.stringify(tabKey ? { token, tab_key: tabKey } : { token }),
       credentials: "same-origin",
       signal: controller.signal,
     });
@@ -51,6 +73,11 @@ action.addEventListener("click", async () => {
     const result = await response.json();
     if (result && result.ok === true) {
       location.assign(checkPath);
+      return;
+    }
+    if (result && result.retry === true) {
+      action.disabled = false;
+      status.textContent = "We couldn't confirm access. Please try again.";
       return;
     }
     if (result && result.ok === false) {

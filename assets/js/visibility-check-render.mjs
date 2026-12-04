@@ -1,4 +1,5 @@
 import { buildResult } from "./visibility-check-results.mjs";
+import { activateResultActions } from "./visibility-check-actions.mjs";
 
 const content = document.querySelector("#results-content");
 let stored;
@@ -98,6 +99,7 @@ if (result) {
     destination.closest(".result-note").hidden = false;
   }
   document.querySelector("#notes-details").hidden = !hasNotes;
+  activateResultActions(stored);
 }
 
 const disclosures = [...document.querySelectorAll("#results-content details")];

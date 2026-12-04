@@ -26,7 +26,7 @@
     />
     <link
       rel="stylesheet"
-      href="/assets/css/visibility-tool.css?v=20261203-1"
+      href="/assets/css/visibility-tool.css?v=20261203-2"
     />
   </head>
   <body class="editorial-page visibility-tool visibility-results">
@@ -127,21 +127,53 @@
                 <p id="capabilities-intro"></p>
                 <ul id="result-capabilities" class="capability-list"></ul>
               </section>
+              <section class="result-share" aria-labelledby="share-title" hidden>
+                <p class="eyebrow">Your choice</p>
+                <h2 id="share-title">Help us build a clearer picture of workplace AI.</h2>
+                <p>
+                  Sharing your findings helps us understand the challenges
+                  businesses face and improve the Visibility Check. Your private
+                  notes won't be included, and sharing doesn't mean we'll contact you.
+                </p>
+                <p class="sharing-disclosure">
+                  If you choose to share, we'll store your ten structured answers
+                  and calculated findings with the contact details you provided.
+                  WAIA's owner can view the private spreadsheet, which Google
+                  hosts for us. We'll keep the shared record for 30 days
+                  from sharing, or for 12 months from a contact request if you
+                  also ask us to get in touch. You can withdraw your choice to
+                  share and ask us to delete the record at
+                  <a href="mailto:ben@waia.co.uk">ben@waia.co.uk</a>.
+                  Read our <a href="/privacy/">Privacy Notice</a> for your rights
+                  and supplier retention limits.
+                </p>
+                <button type="button" class="btn secondary" id="share-findings">
+                  Share my findings with WAIA
+                </button>
+                <p id="share-status" class="choice-status" role="status" aria-live="polite"></p>
+              </section>
               <section class="result-cta" aria-labelledby="discuss-title">
                 <p class="eyebrow">Discuss your findings</p>
-                <h2 id="discuss-title">Talk through what you've found.</h2>
-                <p>
-                  Bring whichever findings you'd like to discuss. Your answers
-                  and notes aren't sent with this link.
-                </p>
+                <h2 id="discuss-title">Want to talk through your findings?</h2>
+                <p>We'd be happy to help you explore what your results mean for your organisation.</p>
+                <p>Requesting contact won't share your answers or private notes. We'll use the contact details you've already provided to reply to your request. There's no need to complete another form, and you won't be added to a marketing mailing list.</p>
+                <p class="sharing-disclosure">We'll keep your contact request for up to 12 months from today, unless a separate ongoing relationship gives us a reason to keep a related record. Read our <a href="/privacy/">Privacy Notice</a> for your rights and supplier retention limits.</p>
                 <div class="tool-actions">
-                  <a class="btn primary" href="/go/visibility-check/"
+                  <button type="button" class="btn primary" id="request-contact" hidden>
+                    I'd like WAIA to contact me
+                  </button>
+                  <a class="btn primary" id="contact-fallback" href="/go/visibility-check/"
                     >Talk through your findings with WAIA</a
                   >
                   <button type="button" class="btn secondary" id="print-result">
                     Print or save result
                   </button>
                 </div>
+                <p id="contact-status" class="choice-status" role="status" aria-live="polite"></p>
+                <p class="choice-rights" hidden>
+                  To withdraw your contact request or object to further use,
+                  email <a href="mailto:ben@waia.co.uk">ben@waia.co.uk</a>.
+                </p>
               </section>
               <section
                 class="result-detail-area"
@@ -212,6 +244,7 @@
     <script src="/assets/js/nav.js" defer></script>
     <script src="/assets/js/source-attribution.js" defer></script>
     <script src="/assets/js/analytics.js" defer></script>
+    <script src="/assets/js/visibility-check-config.js"></script>
     <script type="module" src="/assets/js/visibility-check-render.mjs"></script>
   </body>
 </html>
