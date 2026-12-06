@@ -334,6 +334,9 @@ button {
 .hero-admin img {
   width: 100%;
   height: auto;
+  aspect-ratio: 780 / 991;
+  object-fit: cover;
+  object-position: top;
 }
 .hero-visual figcaption {
   position: absolute;

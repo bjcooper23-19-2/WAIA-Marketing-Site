@@ -935,6 +935,11 @@ html {
     margin-top: 36px;
     transform: none;
   }
+  .editorial-page .how-hero-visual img {
+    aspect-ratio: 780 / 991;
+    object-fit: cover;
+    object-position: top;
+  }
   .editorial-page .section-head h2 {
     font-size: clamp(48px, 11vw, 68px);
   }
