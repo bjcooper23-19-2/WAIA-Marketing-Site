@@ -276,6 +276,7 @@ const documentShell = ({
   body,
   type = "website",
   publishedDate = "",
+  author = "",
   ogTitle = title,
   ogDescription = description,
   structuredData,
@@ -297,7 +298,12 @@ const documentShell = ({
     <meta property="og:type" content="${type}" />
     <meta property="og:site_name" content="WAIA" />
     ${publishedDate ? `<meta property="article:published_time" content="${publishedDate}" />` : ""}
-    <meta name="twitter:card" content="summary" />
+    ${
+      author
+        ? `<meta name="author" content="${escapeHtml(author)}" />
+    `
+        : ""
+    }<meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="${escapeHtml(ogTitle)}" />
     <meta name="twitter:description" content="${escapeHtml(ogDescription)}" />
     ${faviconLinks}
@@ -464,6 +470,7 @@ const renderArticle = (article) =>
     canonical: article.url,
     type: "article",
     publishedDate: `${article.date}T00:00:00Z`,
+    author: article.author,
     structuredData: {
       "@context": "https://schema.org",
       "@type": "Article",
@@ -472,6 +479,9 @@ const renderArticle = (article) =>
       articleSection: article.category,
       datePublished: article.date,
       dateModified: article.dateModified,
+      ...(article.author
+        ? { author: { "@type": "Person", name: article.author } }
+        : {}),
       mainEntityOfPage: article.url,
       publisher: {
         "@type": "Organization",
@@ -489,10 +499,15 @@ const renderArticle = (article) =>
               <div class="article-meta">
                 <span>${escapeHtml(article.category)}</span>
                 <time datetime="${article.date}">${article.formattedDate}</time>
-                <span>${escapeHtml(article.readingTime)}</span>
+                <span>${escapeHtml(article.readingTime)}</span>${
+                  article.author
+                    ? `
+                <span>By ${escapeHtml(article.author)}</span>`
+                    : ""
+                }
               </div>
               <h1>${escapeHtml(article.title)}</h1>
-              <p class="lede">${escapeHtml(article.excerpt)}</p>
+              <p class="lede">${article.ledeEmphasis === "true" ? `<em>${escapeHtml(article.excerpt)}</em>` : escapeHtml(article.excerpt)}</p>
             </div>
           </header>
           <div class="article-body">
@@ -511,7 +526,21 @@ const renderArticle = (article) =>
               }
             </div>
           </div>
-        </article>
+        </article>${
+          article.visibilityCheckCtaOutsideArticle === "true"
+            ? `
+        <section class="article-body insight-tool-section" aria-labelledby="visibility-check-cta-title">
+          <div class="article-shell">
+            <aside class="insight-tool-cta">
+              <div class="eyebrow">Free working tool</div>
+              <h2 id="visibility-check-cta-title">Check what managers can actually see.</h2>
+              <p>The free Workplace AI Visibility Check gives you ten practical questions about current use, affected work, review, evidence, capacity and management action. Take a private result back into the business.</p>
+              <a class="btn primary" href="/workplace-ai-visibility-check/">Start the Workplace AI Visibility Check →</a>
+            </aside>
+          </div>
+        </section>`
+            : ""
+        }
         <section class="article-cta-section">
           <div class="container article-cta-panel">
             <div>
