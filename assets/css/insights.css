@@ -323,3 +323,15 @@
     font-size: 48px;
   }
 }
+
+.insights-page .article-body.insight-tool-section {
+  padding-block: 0 105px;
+}
+.insights-page .insight-tool-section .insight-tool-cta {
+  margin-top: 0;
+}
+@media (max-width: 980px) {
+  .insights-page .article-body.insight-tool-section {
+    padding-block: 0 82px;
+  }
+}
