@@ -241,9 +241,7 @@ button {
 .hero {
   overflow: hidden;
   position: relative;
-  background:
-    radial-gradient(ellipse 58% 54% at 82% 53%, #dcecf0 0%, transparent 78%),
-    linear-gradient(145deg, #fff 0%, #fafcfb 58%, #eff5f5 100%);
+  background: linear-gradient(145deg, #fff 0%, #fafcfb 58%, #eff5f5 100%);
 }
 .hero-grid {
   display: grid;
@@ -284,17 +282,7 @@ button {
   align-items: center;
   justify-content: flex-start;
 }
-.hero-aura {
-  position: absolute;
-  inset: 45px -12% 25px -4%;
-  background: radial-gradient(
-    ellipse at 58% 48%,
-    #cfe3e6 0%,
-    #e6f0f1 42%,
-    transparent 73%
-  );
-  filter: blur(22px);
-}
+
 .hero-evidence {
   position: relative;
   top: -28px;
@@ -352,14 +340,8 @@ button {
   background: #fff;
 }
 .benefits-intro {
-  display: grid;
-  grid-template-columns: 220px 1fr;
-  gap: 50px;
-  align-items: start;
-  margin-bottom: 96px;
-}
-.benefits-intro .eyebrow {
-  margin-top: 17px;
+  max-width: 1000px;
+  margin-bottom: 64px;
 }
 .benefits h2 {
   font-size: clamp(58px, 6vw, 96px);
@@ -375,12 +357,6 @@ button {
 .benefit-list article {
   padding-top: 23px;
   border-top: 1px solid var(--line);
-}
-.benefit-list article:nth-child(2) {
-  margin-top: 45px;
-}
-.benefit-list article:nth-child(3) {
-  margin-top: 90px;
 }
 .benefit-list h3 {
   font-family: "Instrument Serif", Georgia, serif;
@@ -666,12 +642,6 @@ button {
   font-size: 19px;
   line-height: 1.4;
 }
-.trust-list li span {
-  color: var(--cyan);
-  font-size: 12px;
-  font-weight: 700;
-  padding-top: 6px;
-}
 .light-link {
   color: #a8e8ef;
 }
@@ -938,15 +908,10 @@ button {
     width: 156px;
   }
   .benefits-intro {
-    grid-template-columns: 1fr;
-    gap: 10px;
     margin-bottom: 48px;
   }
   .benefit-list {
     gap: 20px;
-  }
-  .benefit-list article:nth-child(n) {
-    margin-top: 0;
   }
   .benefit-list h3 {
     font-size: 31px;
@@ -1036,10 +1001,7 @@ button {
     margin-top: 22px;
     margin-inline: -12px;
   }
-  .hero-aura {
-    inset: 15px -45px 8px -10px;
-    filter: blur(16px);
-  }
+
   .hero-evidence {
     width: 100%;
     transform: perspective(800px) rotateY(-5deg) rotateX(2deg) rotateZ(-1deg);
