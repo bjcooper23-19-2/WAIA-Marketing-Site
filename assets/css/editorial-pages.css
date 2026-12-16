@@ -610,6 +610,10 @@ html {
   padding: 22px 0;
   border-top: 1px solid var(--line);
 }
+.how-page .how-capacity .buyer-fit-list article,
+.who-page .who-signals .buyer-fit-list article {
+  display: block;
+}
 .editorial-page .buyer-fit-list span {
   padding-top: 6px;
   color: var(--teal-dark);
