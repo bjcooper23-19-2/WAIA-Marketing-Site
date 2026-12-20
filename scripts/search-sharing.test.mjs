@@ -18,6 +18,7 @@ test("sitemap pages identify both regions and ship a local sharing image", () =>
     const { pathname } = new URL(url);
     assert.equal(new URL(url).origin, origin);
     const head = read("." + pathname + "index.html").split("</head>")[0];
+    assert.match(Buffer.from(head).subarray(0, 1024).toString(), /<meta charset="utf-8"/i, url);
     const one = pattern => {
       const matches = [...head.matchAll(pattern)];
       assert.equal(matches.length, 1, url + " " + pattern);
