@@ -1102,6 +1102,7 @@ button {
   .example-impact strong small {
     font-size: 29px;
   }
+  .benefits h2 br,
   .assistants h2 br {
     display: none;
   }
