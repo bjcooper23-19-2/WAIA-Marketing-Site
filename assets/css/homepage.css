@@ -259,12 +259,24 @@ button {
   padding-bottom: 36px;
 }
 .hero h1 {
-  font-size: clamp(70px, 6.1vw, 94px);
-  max-width: 750px;
+  font-family: "DM Sans", Arial, sans-serif;
+  font-size: clamp(2.5rem, 5.3vw, 4.75rem);
+  font-weight: 745;
+  font-variation-settings: "opsz" 40;
+  line-height: 1.09;
+  letter-spacing: -0.01em;
+  color: var(--navy);
 }
-.hero h1 em {
+.hero-setup {
+  display: block;
+  margin-bottom: 0.35em;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 0.775em;
+  font-weight: 400;
+}
+.hero-emphasis {
+  display: block;
   color: var(--teal);
-  white-space: normal;
 }
 .hero-lede {
   max-width: 49ch;
@@ -804,9 +816,6 @@ button {
     grid-template-columns: 0.92fr 1.08fr;
     min-height: 610px;
   }
-  .hero h1 {
-    font-size: clamp(66px, 7vw, 90px);
-  }
   .hero-visual {
     height: 470px;
   }
@@ -890,7 +899,7 @@ button {
     padding-bottom: 0;
   }
   .hero h1 {
-    font-size: clamp(68px, 9vw, 92px);
+    font-size: clamp(2.25rem, 12vw, 4.75rem);
   }
   .hero-lede {
     max-width: 59ch;
@@ -984,10 +993,6 @@ button {
   .hero-grid {
     padding-top: 48px;
     padding-bottom: 0;
-  }
-  .hero h1 {
-    font-size: clamp(58px, 13vw, 76px);
-    line-height: 0.96;
   }
   .hero-lede {
     font-size: 16px;
@@ -1162,9 +1167,6 @@ button {
 @media (max-width: 360px) {
   .wrap {
     width: min(100% - 32px, 1320px);
-  }
-  .hero h1 {
-    font-size: 56px;
   }
   .hero-visual {
     height: 280px;
