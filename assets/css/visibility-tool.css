@@ -13,16 +13,14 @@
   padding-block: clamp(64px, 7vw, 106px) clamp(48px, 5vw, 72px);
   background: linear-gradient(140deg, #fff 38%, #f2f5f3 100%);
 }
-.visibility-tool main > .assessment-intro,
-.visibility-tool main > .result-intro {
+.visibility-tool main > .assessment-intro {
   padding-block: clamp(42px, 5vw, 74px) clamp(34px, 4vw, 52px);
 }
 .visibility-tool .tool-intro h1 {
   max-width: 16ch;
   font-size: clamp(58px, 6vw, 88px);
 }
-.visibility-tool .assessment-intro h1,
-.visibility-tool .result-intro h1 {
+.visibility-tool .assessment-intro h1 {
   font-size: clamp(42px, 4.4vw, 64px);
 }
 .visibility-tool .tool-lede {
@@ -38,8 +36,7 @@
   color: var(--body);
   font-size: 14px;
 }
-.visibility-tool .assessment-intro .tool-lede,
-.visibility-tool .result-intro .tool-lede {
+.visibility-tool .assessment-intro .tool-lede {
   margin-top: 18px;
 }
 .visibility-tool .assessment-intro .tool-small,
@@ -415,11 +412,71 @@
     grid-template-columns: 1fr;
   }
 }
+.visibility-results main > .result-intro {
+  padding-block: clamp(28px, 4vw, 56px);
+}
+.visibility-results .result-intro h1 {
+  max-width: 34ch;
+  font-size: clamp(36px, 4vw, 54px);
+  line-height: 1.06;
+}
+.visibility-results .result-intro .eyebrow {
+  margin-bottom: 16px;
+}
+.visibility-results .result-guidance {
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--line);
+}
+.visibility-results .result-guidance h2 {
+  margin-bottom: 12px;
+  font-size: clamp(34px, 3.3vw, 48px);
+}
+.visibility-results #first-step {
+  max-width: 62ch;
+  font-size: clamp(18px, 1.6vw, 21px);
+}
+.visibility-results .meeting-prompt {
+  margin-top: 20px;
+  padding-left: 16px;
+  border-left: 3px solid var(--teal);
+}
+.visibility-results .meeting-prompt strong {
+  display: block;
+  color: var(--teal-dark);
+}
+.visibility-results .result-guidance .tool-actions {
+  margin-top: 24px;
+  gap: 8px 16px;
+}
+.visibility-results .result-guidance .btn:focus-visible {
+  outline-color: var(--teal-dark);
+}
+.visibility-results #discussion-intro {
+  flex-basis: 100%;
+  margin-top: 0;
+  max-width: none;
+}
+.visibility-results #discuss-title {
+  scroll-margin-top: 64px;
+}
+.visibility-results .print-only {
+  display: none;
+}
+@media (max-width: 600px) {
+  .visibility-results .result-guidance .btn {
+    width: 100%;
+  }
+  .visibility-results #discussion-intro {
+    order: 1;
+    text-align: center;
+  }
+  .visibility-results #print-result {
+    order: 2;
+  }
+}
 @media print {
   .visibility-tool .site-header,
   .visibility-tool .footer,
-  .visibility-tool .result-cta,
-  .visibility-tool .result-share,
   .visibility-tool .skip-link {
     display: none !important;
   }
@@ -431,26 +488,84 @@
   .visibility-tool .tool-wrap {
     width: 100%;
   }
-  .visibility-tool .result-block {
-    padding-block: 20px;
+}
+/* Print only the conclusion, meeting guide and supporting observations. */
+@page visibility-brief {
+  size: A4;
+  margin: 16mm 18mm;
+}
+@media print {
+  .visibility-results {
+    page: visibility-brief;
+    font-size: 11pt;
+    line-height: 1.4;
   }
-  .visibility-tool .result-block h2 {
-    font-size: 35px;
+  .visibility-results .site {
+    overflow: visible;
   }
-  .visibility-tool .summary-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .visibility-results .screen-only,
+  .visibility-results
+    #results-content
+    > :not(.result-guidance, .result-findings, .review-fields),
+  .visibility-results #findings-title,
+  .visibility-results .finding-action,
+  .visibility-results #maintenance-actions {
+    display: none !important;
   }
-  .visibility-tool .summary-list li,
-  .visibility-tool .finding-list li,
-  .visibility-tool .answer-list li {
-    break-inside: avoid;
-    padding: 8px 0;
+  .visibility-results .print-only {
+    display: block;
   }
-  .visibility-tool .result-detail-area {
-    margin-top: 12px;
+  .visibility-results main > .result-intro,
+  .visibility-results main > .result-surface,
+  .visibility-results .result-guidance,
+  .visibility-results .result-findings {
+    padding: 0 0 5mm;
   }
-  .visibility-tool .result-details summary {
-    font-family: "Instrument Serif", Georgia, serif;
-    font-size: 30px;
+  .visibility-results .eyebrow {
+    margin-bottom: 3mm;
+    font-size: 9pt;
+  }
+  .visibility-results .result-intro h1 {
+    max-width: none;
+    font-size: 25pt;
+  }
+  .visibility-results .result-intro .tool-small {
+    margin-top: 3mm;
+    font-size: 10pt;
+  }
+  .visibility-results .result-guidance h2 {
+    margin-bottom: 2mm;
+    font-size: 20pt;
+  }
+  .visibility-results #first-step {
+    max-width: none;
+    font-size: 12pt;
+  }
+  .visibility-results .meeting-prompt {
+    margin-top: 4mm;
+  }
+  .visibility-results .result-findings {
+    padding-top: 5mm;
+    border: 0;
+  }
+  .visibility-results .finding-list li {
+    padding: 3mm 0;
+  }
+  .visibility-results .finding-list h3 {
+    font-size: 11pt;
+  }
+  .visibility-results .finding-list p {
+    max-width: none;
+    margin-top: 1mm;
+  }
+  .visibility-results .review-fields {
+    display: flex;
+    gap: 10mm;
+  }
+  .visibility-results .review-fields span {
+    flex: 1;
+    padding-bottom: 10mm;
+    border-bottom: 1px solid var(--body);
+    font-weight: 700;
   }
 }

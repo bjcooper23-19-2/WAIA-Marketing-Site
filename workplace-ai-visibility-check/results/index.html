@@ -26,8 +26,16 @@
     />
     <link
       rel="stylesheet"
-      href="/assets/css/visibility-tool.css?v=20261203-2"
+      href="/assets/css/visibility-tool.css?v=20261228-1"
     />
+    <!-- Keep private content off paper even if the external stylesheet fails. -->
+    <style media="print">
+      .result-detail-area,
+      .result-share,
+      .result-cta {
+        display: none !important;
+      }
+    </style>
   </head>
   <body class="editorial-page visibility-tool visibility-results">
     <div class="site">
@@ -77,9 +85,11 @@
       <main id="main">
         <section class="tool-intro result-intro">
           <div class="tool-wrap">
-            <p class="eyebrow">Your private working result</p>
+            <p class="eyebrow screen-only">Your private working result</p>
+            <p class="eyebrow print-only">
+              WAIA / Workplace AI Visibility Check / Team brief
+            </p>
             <h1 id="result-headline">Your visibility picture</h1>
-            <p class="tool-lede" id="result-introduction"></p>
             <p class="tool-small">
               This result reflects what you can see from your answers. It isn't
               an audit, maturity score, safety or compliance finding.
@@ -97,26 +107,55 @@
                 >Start the check</a
               >
             </div>
-            <div id="results-content">
+            <div id="results-content" hidden>
+              <section class="result-guidance" aria-labelledby="first-step-title">
+                <h2 id="first-step-title">Your first step</h2>
+                <p id="first-step"></p>
+                <p class="meeting-prompt">
+                  <strong>Ask your team</strong>
+                  <span id="meeting-question"></span>
+                </p>
+                <div class="tool-actions screen-only">
+                  <a class="btn primary" href="#discuss-title"
+                    >Discuss one task with WAIA</a
+                  >
+                  <button type="button" class="btn secondary" id="print-result">
+                    Print or save result
+                  </button>
+                  <p class="tool-small" id="discussion-intro">
+                    Bring one task and we’ll help you decide what evidence
+                    would justify using AI more widely.
+                  </p>
+                </div>
+              </section>
               <section
                 class="result-block result-summary"
                 aria-labelledby="summary-title"
               >
                 <p class="eyebrow">01 / In brief</p>
                 <h2 id="summary-title">Visibility across ten areas</h2>
+                <p id="result-introduction"></p>
                 <p id="summary-intro">
                   A quick view of what you can describe today. Your full answers
                   are below if you'd like the detail.
                 </p>
                 <ol id="visibility-summary" class="summary-list"></ol>
               </section>
-              <section class="result-block" aria-labelledby="findings-title">
-                <p class="eyebrow">02 / What to do next</p>
+              <section
+                class="result-block result-findings"
+                aria-labelledby="findings-title"
+              >
+                <p class="eyebrow screen-only">02 / What to do next</p>
+                <p class="eyebrow print-only">What your answers suggest</p>
                 <h2 id="findings-title">Priority findings and recommended actions</h2>
                 <p id="no-findings" hidden></p>
                 <ol id="priority-findings" class="finding-list"></ol>
                 <ol id="maintenance-actions" class="action-list" hidden></ol>
               </section>
+              <div class="review-fields print-only">
+                <span>Owner</span>
+                <span>Review date</span>
+              </div>
               <section
                 class="result-block"
                 id="capabilities-section"
@@ -154,7 +193,7 @@
               </section>
               <section class="result-cta" aria-labelledby="discuss-title">
                 <p class="eyebrow">Discuss your findings</p>
-                <h2 id="discuss-title">Want to talk through your findings?</h2>
+                <h2 id="discuss-title" tabindex="-1">Want to talk through your findings?</h2>
                 <p>We'd be happy to help you explore what your results mean for your organisation.</p>
                 <p>Requesting contact won't share your answers or private notes. We'll use the contact details you've already provided to reply to your request. There's no need to complete another form, and you won't be added to a marketing mailing list.</p>
                 <p class="sharing-disclosure">We'll keep your contact request for up to 12 months from today, unless a separate ongoing relationship gives us a reason to keep a related record. Read our <a href="/privacy/">Privacy Notice</a> for your rights and supplier retention limits.</p>
@@ -165,9 +204,6 @@
                   <a class="btn primary" id="contact-fallback" href="/go/visibility-check/"
                     >Talk through your findings with WAIA</a
                   >
-                  <button type="button" class="btn secondary" id="print-result">
-                    Print or save result
-                  </button>
                 </div>
                 <p id="contact-status" class="choice-status" role="status" aria-live="polite"></p>
                 <p class="choice-rights" hidden>
@@ -245,6 +281,6 @@
     <script src="/assets/js/source-attribution.js" defer></script>
     <script src="/assets/js/analytics.js" defer></script>
     <script src="/assets/js/visibility-check-config.js"></script>
-    <script type="module" src="/assets/js/visibility-check-render.mjs"></script>
+    <script type="module" src="/assets/js/visibility-check-render.mjs?v=20261228-1"></script>
   </body>
 </html>

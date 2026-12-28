@@ -1,4 +1,5 @@
 import { buildResult } from "./visibility-check-results.mjs";
+import { meetingGuide } from "./visibility-check-guide.mjs";
 import { activateResultActions } from "./visibility-check-actions.mjs";
 
 const content = document.querySelector("#results-content");
@@ -8,7 +9,6 @@ try {
   stored = JSON.parse(sessionStorage.getItem("waia:visibility-check"));
   result = buildResult(stored.answers);
 } catch {
-  content.hidden = true;
   document.querySelector("#result-unavailable").hidden = false;
 }
 
@@ -20,6 +20,12 @@ function addStatus(area, destination) {
 }
 
 if (result) {
+  const guide = meetingGuide(result);
+  document.querySelector("#first-step").textContent = guide.step;
+  document.querySelector("#meeting-question").textContent = guide.question;
+  if (result.noUse)
+    document.querySelector("#discussion-intro").textContent =
+      "Bring one task and we’ll help you decide what to check if AI use starts.";
   document.querySelector("#result-headline").textContent = result.headline;
   document.querySelector("#result-introduction").textContent =
     result.introduction;
@@ -99,25 +105,20 @@ if (result) {
     destination.closest(".result-note").hidden = false;
   }
   document.querySelector("#notes-details").hidden = !hasNotes;
+
+  // Move focus without changing the URL or invoking either optional action.
+  const discussion = document.querySelector("#discuss-title");
+  document
+    .querySelector('a[href="#discuss-title"]')
+    .addEventListener("click", (event) => {
+      event.preventDefault();
+      discussion.focus({ preventScroll: true });
+      discussion.scrollIntoView();
+    });
+  content.hidden = false;
   activateResultActions(stored);
 }
 
-const disclosures = [...document.querySelectorAll("#results-content details")];
-let printOpenStates;
-window.addEventListener("beforeprint", () => {
-  if (!printOpenStates)
-    printOpenStates = disclosures.map((detail) => detail.open);
-  disclosures.forEach((detail) => {
-    detail.open = true;
-  });
-});
-window.addEventListener("afterprint", () => {
-  if (!printOpenStates) return;
-  disclosures.forEach((detail, index) => {
-    detail.open = printOpenStates[index];
-  });
-  printOpenStates = null;
-});
 document
   .querySelector("#print-result")
   .addEventListener("click", () => window.print());
