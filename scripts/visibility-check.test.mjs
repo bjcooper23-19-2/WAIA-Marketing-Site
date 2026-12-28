@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { meetingGuide } from "../assets/js/visibility-check-guide.mjs";
 import {
   areas,
   steps,
@@ -118,6 +119,68 @@ test("confirmed absence of use is distinct from uncertainty and creates discover
   assert.ok(uncertain.priorities.length > 0);
 });
 
+const guideFor = (pattern) => {
+  const status = {
+    V: "visible",
+    P: "partial",
+    U: "unclear",
+    A: "na",
+    N: "none",
+  };
+  const answers = Object.fromEntries(
+    areas.map(({ id }, index) => [id, status[pattern[index]]]),
+  );
+  return meetingGuide(buildResult(answers));
+};
+
+test("the same three priorities lead to different first conversations", () => {
+  const discovery = guideFor("UUUUUUUUUU");
+  const trace = guideFor("VPPPPPPPPU");
+  const saving = guideFor("VPPPPPPPVU");
+  assert.match(discovery.step, /two colleagues.*recent task/i);
+  assert.match(
+    discovery.step,
+    /where they used AI.*before asking what improved/i,
+  );
+  assert.match(discovery.question, /which point.*AI/i);
+  assert.match(trace.step, /what went into the tool.*who checked/i);
+  assert.doesNotMatch(trace.step, /saving/i);
+  assert.match(
+    saving.step,
+    /reported time saving.*input.*review.*final quality/i,
+  );
+  assert.doesNotMatch(saving.step, /verified|proven|confirmed/i);
+  assert.equal(
+    new Set([discovery, trace, saving].map((g) => g.question)).size,
+    3,
+  );
+});
+
+test("ask about total effort, follow-up or a repeat example as appropriate", () => {
+  const effort = guideFor("VVPVVPVPPU");
+  assert.match(effort.step, /with and without AI.*everyone.*checking.*rework/i);
+  assert.match(effort.question, /who will follow up/i);
+  const owner = guideFor("VVVVVVVVVU");
+  assert.match(owner.step, /owner.*measurable outcome.*review date/i);
+  const repeat = guideFor("VVVVVVVVVV");
+  assert.match(repeat.step, /another example/i);
+  assert.doesNotMatch(repeat.step, /gap|return|saving/i);
+});
+
+test("confirmed no use and out-of-scope areas do not become problems to solve", () => {
+  const revisit = guideFor("NAAAAAAAAA");
+  assert.match(revisit.step, /when.*changes/i);
+  assert.doesNotMatch(revisit.step, /gap|improvement|saving/i);
+  const maintain = guideFor("VVVVVAAAAV");
+  assert.doesNotMatch(
+    maintain.step + maintain.question,
+    /compar|saving|claim|improve/i,
+  );
+  assert.doesNotMatch(guideFor("VPPPPPPPAU").step, /saving/i);
+  assert.match(guideFor("VUVVVVVVVV").step, /recurring task/i);
+  assert.match(guideFor("UVVVVVVVVV").step, /tools/i);
+});
+
 test("governing conclusions use meaningful answer combinations", () => {
   const examples = [
     [
@@ -213,6 +276,9 @@ test("every supported result combination is grounded in its answers", () => {
   function visit(index) {
     if (index === areas.length) {
       const result = buildResult(answers);
+      const guide = meetingGuide(result);
+      assert.ok(guide.step);
+      assert.match(guide.question, /^[^?]+\?$/);
       assert.equal(result.summary.length, 10);
       assert.ok(result.priorities.length <= 3);
       assert.equal(
@@ -299,6 +365,16 @@ test("public route, private routes, print and enquiry journey remain wired", () 
   assert.match(start, /href="https:\/\/tally.so\/r\/GxPbRz"/);
   const result = read("../workplace-ai-visibility-check/results/index.html");
   assert.match(result, /id="print-result"/);
+  assert.match(result, /href="#discuss-title"\s*>Discuss one task with WAIA/);
+  assert.match(result, /id="discuss-title" tabindex="-1"/);
+  assert.ok(result.indexOf('id="first-step"') >= 0);
+  assert.ok(
+    result.indexOf('id="first-step"') < result.indexOf('id="meeting-question"'),
+  );
+  assert.ok(
+    result.indexOf('id="meeting-question"') <
+      result.indexOf('id="visibility-summary"'),
+  );
   assert.match(result, /href="\/go\/visibility-check\/"/);
   assert.match(result, /<details id="answer-details"/);
   assert.match(result, /<details id="notes-details"/);
@@ -324,16 +400,36 @@ test("public route, private routes, print and enquiry journey remain wired", () 
   );
 });
 
+test("native printing excludes disclosures and choices even without the tool stylesheet", () => {
+  const page = read("../workplace-ai-visibility-check/results/index.html");
+  const print = page.match(/<style media="print">([\s\S]+?)<\/style>/)[1];
+  assert.match(
+    print,
+    /\.result-detail-area,\s*\.result-share,\s*\.result-cta\s*\{\s*display: none !important/,
+  );
+  const details = page.match(
+    /<section\s+class="result-detail-area"[\s\S]+?<\/section>/,
+  )[0];
+  assert.match(details, /id="answer-details"/);
+  assert.match(details, /id="notes-details"/);
+  assert.doesNotMatch(
+    read("../assets/js/visibility-check-render.mjs"),
+    /beforeprint|afterprint/,
+  );
+});
+
 test("assessment and result scripts keep answers in session only", () => {
   const assessment = read("../assets/js/visibility-check.mjs");
   const render = read("../assets/js/visibility-check-render.mjs");
+  const guide = read("../assets/js/visibility-check-guide.mjs");
+  assert.doesNotMatch(guide, /sessionStorage|headline|stored\./);
   assert.match(
     assessment,
     /sessionStorage\.setItem\(\s*"waia:visibility-check"/,
   );
   assert.match(render, /sessionStorage\.getItem\("waia:visibility-check"/);
   assert.doesNotMatch(
-    assessment + render,
+    assessment + render + guide,
     /fetch\(|XMLHttpRequest|sendBeacon|localStorage|navigator\.sendBeacon/,
   );
   assert.match(render, /textContent = stored\[key\]/);
